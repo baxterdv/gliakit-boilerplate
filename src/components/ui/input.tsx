@@ -106,8 +106,10 @@ function Field({
     () => ({ id, labelId: label ? labelId : undefined, describedBy: note ? noteId : undefined, invalid: Boolean(error) }),
     [id, label, labelId, note, noteId, error],
   );
+  // content-start: stretched to a taller neighbour's height (two fields in a row, one with a note), the
+  // extra space goes below the rows instead of being shared out between them, which pushed the control down.
   return (
-    <div data-slot="field" className={cn("grid min-w-0 gap-1.5", className)}>
+    <div data-slot="field" className={cn("grid min-w-0 content-start gap-1.5", className)}>
       {label && (
         <Label data-slot="field-label" id={labelId} htmlFor={id}>
           {label}
