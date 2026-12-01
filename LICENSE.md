@@ -1,73 +1,82 @@
 # GliaKit License
 
-This license is an agreement between you and UI Forge (Dejan Veljanoski) and
-applies to the GliaKit boilerplate, design system, Figma source, and AI rules
-files (together, "the kit"). Buying a license means you accept it.
+This license is an agreement between you and UI Forge (Dejan Veljanoski). It
+applies to the GliaKit Next.js boilerplate, its components, the design system,
+the Figma file and the AI rules files (together, "the kit"). The kit is free:
+downloading or using it means you accept this license.
 
-**The short version:** build anything you want with the kit — just don't resell
-the kit itself.
+**The short version:** build and sell anything you like with the kit, just
+don't republish the kit itself.
 
-Full terms: https://www.gliakit.com/license
+The same terms, on the web: https://www.gliakit.com/license
 
 ---
 
-## What a license grants
+## What you can do
 
-One license covers **one person**. As a licensed builder you may:
+No purchase, sign-up or license key is needed. Anyone may:
 
 - Use the kit in **unlimited personal and commercial projects**, including
-  products you sell, SaaS you run, and client work.
-- Modify, extend, and restyle everything: code, tokens, components, screens,
-  and the Figma file.
-- Use the kit with AI coding tools (Cursor, Claude Code, and similar). UI those
+  products you sell, SaaS you run and client work.
+- Modify, extend and restyle everything: code, tokens, components, screens and
+  the Figma file.
+- Fork the kit's repository and keep your project in a public or private
+  repository, including open-source products built with the kit.
+- Use the kit with AI coding tools (Cursor, Claude Code and similar). UI those
   tools generate from the kit inside your projects is covered by this license.
-- Deliver end products built with the kit to clients. Your client owns the
-  delivered product; they don't need their own license unless their team will
-  reuse the kit for other projects.
+- Deliver products built with the kit to clients, who may keep developing them.
 
-## What a license does not grant
+## What you can't do
 
-- You may not resell, sublicense, or redistribute the kit or any substantial
-  part of it, whether paid or free.
-- You may not republish the kit (or a derivative of it) as a boilerplate,
-  starter, template, UI kit, component library, or theme — anything whose
-  purpose is to pass the kit on to people who haven't bought it.
-- You may not share your download or repository access with people outside your
-  license, or post the source publicly (for example in a public repo), except
-  for small excerpts needed for bug reports or reviews.
-- You may not use the kit to train or fine-tune a model or product whose
-  purpose is to reproduce the kit for others.
+- Republish, resell or sublicense the kit, or a version of it, as a
+  boilerplate, starter, template, UI kit, component library, theme or design
+  system: anything whose main purpose is to hand the kit on to others as a kit,
+  whether free or paid.
+- Present the kit as your own work.
+- Use the kit to train or fine-tune a model or product whose purpose is to
+  reproduce the kit for others.
 
-## Teams
+A product built with the kit is never a problem, even if its source is public.
+A repackaged copy of the kit offered as a kit is.
 
-Licenses are per builder: each person who works with the kit's source needs one.
-For team licensing, email **dejan@veljanoski.com** and we'll sort it out simply.
+## Code exported from GliaKit Studio
 
-## The free Figma file
+GliaKit Studio exports your app as a Next.js project built on the kit's
+components. The app you designed (its pages, content and configuration) is
+**yours**. The kit components inside the export are covered by this license, so
+you can ship, modify and sell the app, but not republish its components as a
+kit. Studio itself, the paid service, has its own terms of service.
 
-The free community release of the GliaKit design system may be used in unlimited
-personal and commercial design work. The same restriction applies: don't
-republish or resell it as your own kit.
+## The Figma file
+
+The free Figma design system on Figma Community may be used in unlimited
+personal and commercial design work, on the same terms: don't republish or
+resell it as your own kit.
 
 ## Ownership
 
-The products you build are **yours** — we claim nothing in them. The kit itself
-(source, design system, documentation, and rules files) remains the
-intellectual property of UI Forge. This license is a right to use, not a
-transfer of ownership.
+The products you build are **yours**; we claim nothing in them. The kit itself
+(source, design system, documentation and rules files) remains the intellectual
+property of UI Forge. This license is a right to use the kit, not a transfer of
+ownership.
 
 ## Updates and termination
 
-A license includes lifetime updates to the product you purchased, delivered
-through your original access. The license is perpetual for versions you have
-received; it terminates automatically if you breach it, at which point you must
-stop distributing anything that violates the terms above. Products already
-shipped to end users are unaffected.
+The kit is updated in its repository and Figma file, and every release is
+listed in the changelog (https://www.gliakit.com/changelog). Each version you
+download stays yours to use under these terms. The license ends automatically
+if you breach it, and you must then stop distributing anything that breaks the
+terms above. Products already shipped to end users are unaffected.
+
+## No warranty
+
+The kit is provided "as is", without warranty of any kind. To the extent the
+law allows, UI Forge is not liable for any damages arising from its use.
 
 ## Questions
 
-Unsure whether your use case is covered? Email **dejan@veljanoski.com** — we
-answer quickly and we're reasonable.
+Unsure whether your use is covered? Email **dejan@veljanoski.com**. We answer
+quickly and we're reasonable.
 
 ---
 

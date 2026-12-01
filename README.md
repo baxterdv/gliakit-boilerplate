@@ -5,6 +5,12 @@ Figma, code, and your AI tools. Thirteen screens, with route protection,
 payments, database and email ready to switch on — composable, on-brand, and
 readable by Cursor and Claude Code.
 
+**[Live demo](https://demo.gliakit.com)** · **[Components and docs](https://www.gliakit.com/components)** · Free for personal and commercial projects ([license](LICENSE.md))
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbaxterdv%2Fgliakit-boilerplate)
+
+The deployed copy runs on demo data, with no keys to set.
+
 ## Quickstart (zero config)
 
 ```bash
@@ -64,3 +70,9 @@ make light mode free.
 The companion Figma file mirrors this system 1:1 — same variables, same
 components, the same screens in light and dark. Design there, build
 here, and nothing drifts.
+
+## License
+
+The kit is free: use it in unlimited personal and commercial projects, and
+build and sell anything you like with it. Just don't republish the kit itself
+as a kit. The full terms are in [LICENSE.md](LICENSE.md).
