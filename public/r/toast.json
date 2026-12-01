@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "toast",
+  "title": "Toast",
+  "description": "A compact notification with a status icon, a message and an optional dismiss button, ready to wire to your own state.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/toast.tsx",
+      "content": "import * as React from \"react\";\nimport { X } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst iconBg = {\n  info: \"bg-primary\",\n  success: \"bg-diff-add\",\n  warning: \"bg-warning\",\n  error: \"bg-destructive\",\n} as const;\n\nconst glyphs = { info: \"i\", success: \"✓\", warning: \"!\", error: \"✕\" } as const;\n\ninterface ToastProps extends React.ComponentProps<\"div\"> {\n  variant?: keyof typeof iconBg;\n  onDismiss?: () => void;\n}\n\n/**\n * Toast — transient notification with status icon, message, and dismiss.\n * Presentational; wire it to your notification state (or a portal) as needed.\n */\nfunction Toast({\n  variant = \"info\",\n  onDismiss,\n  className,\n  children,\n  ...props\n}: ToastProps) {\n  return (\n    <div\n      role=\"status\"\n      data-slot=\"toast\"\n      className={cn(\n        \"flex w-fit min-w-64 items-center gap-2.5 rounded-lg border border-border bg-card py-2.5 pr-2.5 pl-3 shadow-md\",\n        className,\n      )}\n      {...props}\n    >\n      <span\n        aria-hidden=\"true\"\n        className={cn(\n          \"flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white\",\n          iconBg[variant],\n        )}\n      >\n        {glyphs[variant]}\n      </span>\n      <span className=\"flex-1 text-sm text-foreground\">{children}</span>\n      {onDismiss && (\n        <button\n          type=\"button\"\n          onClick={onDismiss}\n          aria-label=\"Dismiss\"\n          className=\"rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground\"\n        >\n          <X className=\"size-4\" />\n        </button>\n      )}\n    </div>\n  );\n}\n\nexport { Toast };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "feedback"
+  ],
+  "type": "registry:ui"
+}

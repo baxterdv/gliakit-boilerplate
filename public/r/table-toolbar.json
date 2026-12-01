@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "table-toolbar",
+  "title": "Table toolbar",
+  "description": "Sits above a data table with search, filters and actions, and becomes a bulk-action bar when rows are selected.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json",
+    "https://www.gliakit.com/r/button.json",
+    "https://www.gliakit.com/r/input.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/table-toolbar.tsx",
+      "content": "import * as React from \"react\";\nimport { Search } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\nimport { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\n\ninterface TableToolbarProps {\n  search?: {\n    value: string;\n    onChange: (value: string) => void;\n    placeholder?: string;\n  };\n  /** Filter controls, shown after the search box. */\n  filters?: React.ReactNode;\n  /** Right-aligned actions such as Export. */\n  actions?: React.ReactNode;\n  /** When above zero, the toolbar switches to the bulk-action bar. */\n  selectedCount?: number;\n  bulkActions?: React.ReactNode;\n  onClearSelection?: () => void;\n  className?: string;\n}\n\n/**\n * Sits above a data table. Default state: search, filters, actions.\n * Selected state (selectedCount > 0): count, bulk actions, clear selection.\n */\nfunction TableToolbar({\n  search,\n  filters,\n  actions,\n  selectedCount = 0,\n  bulkActions,\n  onClearSelection,\n  className,\n}: TableToolbarProps) {\n  if (selectedCount > 0) {\n    return (\n      <div\n        data-slot=\"table-toolbar\"\n        data-state=\"selected\"\n        className={cn(\n          \"flex min-h-11 flex-wrap items-center gap-2 rounded-lg border border-primary/50 bg-primary/5 px-2 py-1.5\",\n          className,\n        )}\n      >\n        <span className=\"px-1.5 text-sm font-medium text-primary-ink\" aria-live=\"polite\">\n          {selectedCount} selected\n        </span>\n        {bulkActions}\n        {onClearSelection && (\n          <Button variant=\"ghost\" size=\"sm\" className=\"ml-auto\" onClick={onClearSelection}>\n            Clear selection\n          </Button>\n        )}\n      </div>\n    );\n  }\n\n  return (\n    <div\n      data-slot=\"table-toolbar\"\n      data-state=\"default\"\n      className={cn(\"flex min-h-11 flex-wrap items-center gap-2\", className)}\n    >\n      {search && (\n        <div className=\"relative w-full sm:w-72\">\n          <Search className=\"pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground\" />\n          <Input\n            type=\"search\"\n            value={search.value}\n            onChange={(e) => search.onChange(e.target.value)}\n            placeholder={search.placeholder ?? \"Search…\"}\n            aria-label={search.placeholder ?? \"Search\"}\n            className=\"pl-9\"\n          />\n        </div>\n      )}\n      {filters}\n      {actions && <div className=\"ml-auto flex items-center gap-2\">{actions}</div>}\n    </div>\n  );\n}\n\nexport { TableToolbar };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "data-display"
+  ],
+  "type": "registry:ui"
+}

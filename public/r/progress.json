@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "progress",
+  "title": "Progress",
+  "description": "A horizontal progress bar in status colours, with the status in words for screen readers, built on Radix Progress.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/progress.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { Progress as ProgressPrimitive } from \"radix-ui\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst STATUS_FILL = {\n  default: \"bg-highlight\",\n  success: \"bg-diff-add\",\n  warning: \"bg-warning\",\n  error: \"bg-destructive\",\n} as const;\n\n/** The status in words, for screen readers: the fill colour alone says nothing to them. */\nexport const STATUS_WORDS = { default: \"\", success: \"good\", warning: \"warning\", error: \"problem\" } as const;\n\n/** Linear progress bar, the flat sibling of CircularProgress. */\nfunction Progress({\n  value = 0,\n  status = \"default\",\n  className,\n  ...props\n}: Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, \"value\"> & {\n  /** 0–100. */\n  value?: number;\n  status?: keyof typeof STATUS_FILL;\n}) {\n  const clamped = Math.max(0, Math.min(100, value));\n  return (\n    <ProgressPrimitive.Root\n      data-slot=\"progress\"\n      value={clamped}\n      getValueLabel={(v) => `${Math.round(v)}%${STATUS_WORDS[status] ? `, ${STATUS_WORDS[status]}` : \"\"}`}\n      className={cn(\"relative h-2 w-full overflow-hidden rounded-full bg-muted\", className)}\n      {...props}\n    >\n      <ProgressPrimitive.Indicator\n        data-slot=\"progress-indicator\"\n        className={cn(\"h-full w-full rounded-full transition-transform duration-300\", STATUS_FILL[status])}\n        style={{ transform: `translateX(-${100 - clamped}%)` }}\n      />\n    </ProgressPrimitive.Root>\n  );\n}\n\nexport { Progress };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "feedback"
+  ],
+  "type": "registry:ui"
+}

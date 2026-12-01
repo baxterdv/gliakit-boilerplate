@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "circular-progress",
+  "title": "Circular progress",
+  "description": "A radial progress ring with an optional percentage in the centre, in status colours and any pixel size.",
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/circular-progress.tsx",
+      "content": "import * as React from \"react\";\n\nimport { cn } from \"@/lib/utils\";\n\n/** The status in words, for screen readers (as in Progress; kept here, as this file has no \"use client\"). */\nconst STATUS_WORDS = { default: \"\", success: \"good\", warning: \"warning\", error: \"problem\" } as const;\n\nconst STATUS_STROKE = {\n  default: \"stroke-highlight\",\n  success: \"stroke-diff-add\",\n  warning: \"stroke-warning\",\n  error: \"stroke-destructive\",\n} as const;\n\ninterface CircularProgressProps {\n  /** 0–100. */\n  value: number;\n  size?: number;\n  strokeWidth?: number;\n  status?: keyof typeof STATUS_STROKE;\n  /** Show the % label in the center. */\n  showLabel?: boolean;\n  /** What it measures (\"Storage used\"), for screen readers. */\n  \"aria-label\"?: string;\n  className?: string;\n}\n\n/** Radial progress ring — mirrors the Figma CircularProgress. */\nfunction CircularProgress({\n  value,\n  size = 72,\n  strokeWidth = 8,\n  status = \"default\",\n  showLabel = true,\n  \"aria-label\": ariaLabel,\n  className,\n}: CircularProgressProps) {\n  const clamped = Math.max(0, Math.min(100, value));\n  const r = (size - strokeWidth) / 2;\n  const circumference = 2 * Math.PI * r;\n  const offset = circumference - (clamped / 100) * circumference;\n\n  return (\n    <div\n      className={cn(\"relative inline-flex items-center justify-center\", className)}\n      style={{ width: size, height: size }}\n      role=\"progressbar\"\n      aria-label={ariaLabel ?? \"Progress\"}\n      aria-valuenow={Math.round(clamped)}\n      aria-valuemin={0}\n      aria-valuemax={100}\n      aria-valuetext={`${Math.round(clamped)}%${STATUS_WORDS[status] ? `, ${STATUS_WORDS[status]}` : \"\"}`}\n    >\n      <svg width={size} height={size} aria-hidden=\"true\" className=\"-rotate-90\">\n        <circle\n          cx={size / 2}\n          cy={size / 2}\n          r={r}\n          fill=\"none\"\n          strokeWidth={strokeWidth}\n          className=\"stroke-muted\"\n        />\n        <circle\n          cx={size / 2}\n          cy={size / 2}\n          r={r}\n          fill=\"none\"\n          strokeWidth={strokeWidth}\n          strokeDasharray={circumference}\n          strokeDashoffset={offset}\n          strokeLinecap=\"round\"\n          className={cn(\n            \"transition-[stroke-dashoffset] duration-500\",\n            STATUS_STROKE[status],\n          )}\n        />\n      </svg>\n      {showLabel && (\n        <span className=\"absolute text-sm font-semibold text-foreground\">\n          {Math.round(clamped)}%\n        </span>\n      )}\n    </div>\n  );\n}\n\nexport { CircularProgress };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "feedback"
+  ],
+  "type": "registry:ui"
+}

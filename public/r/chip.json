@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "chip",
+  "title": "Chip",
+  "description": "Compact, selectable and dismissible tags for filters, labels and multi-select values.",
+  "dependencies": [
+    "class-variance-authority",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/chip.tsx",
+      "content": "import * as React from \"react\";\nimport { cva, type VariantProps } from \"class-variance-authority\";\nimport { X } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst chipVariants = cva(\n  \"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors\",\n  {\n    variants: {\n      variant: {\n        filled: \"bg-muted text-muted-foreground\",\n        outline: \"border border-border bg-card text-foreground\",\n      },\n      selected: { true: \"\", false: \"\" },\n    },\n    compoundVariants: [\n      { variant: \"filled\", selected: true, className: \"bg-primary-strong text-primary-foreground\" },\n      { variant: \"outline\", selected: true, className: \"border-primary text-primary-ink\" },\n    ],\n    defaultVariants: { variant: \"filled\", selected: false },\n  },\n);\n\ninterface ChipProps\n  extends React.ComponentProps<\"span\">,\n    VariantProps<typeof chipVariants> {\n  /** Leading element (a dot, avatar, or icon). */\n  icon?: React.ReactNode;\n  /** Render a trailing dismiss button; called on click. */\n  onDismiss?: () => void;\n}\n\nfunction Chip({\n  className,\n  variant,\n  selected,\n  icon,\n  onDismiss,\n  children,\n  ...props\n}: ChipProps) {\n  return (\n    <span\n      data-slot=\"chip\"\n      data-selected={selected ? \"true\" : undefined}\n      className={cn(chipVariants({ variant, selected }), className)}\n      {...props}\n    >\n      {icon}\n      {children}\n      {onDismiss && (\n        <button\n          type=\"button\"\n          onClick={onDismiss}\n          // Names what it removes (\"Remove Design\"), with a 20px target around the 12px icon.\n          aria-label={typeof children === \"string\" ? `Remove ${children}` : \"Remove\"}\n          className=\"-my-1 -mr-1.5 ml-0 grid size-5 place-items-center rounded-full opacity-70 transition-opacity hover:opacity-100\"\n        >\n          <X className=\"size-3\" aria-hidden=\"true\" />\n        </button>\n      )}\n    </span>\n  );\n}\n\nexport { Chip, chipVariants };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "actions"
+  ],
+  "type": "registry:ui"
+}

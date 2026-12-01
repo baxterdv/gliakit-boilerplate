@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "alert-dialog",
+  "title": "Alert dialog",
+  "description": "A modal that interrupts to confirm an action, with a title, a description and cancel and confirm buttons, built on Radix Alert Dialog.",
+  "dependencies": [
+    "class-variance-authority",
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json",
+    "https://www.gliakit.com/r/button.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/alert-dialog.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { type VariantProps } from \"class-variance-authority\";\nimport { AlertDialog as AlertDialogPrimitive } from \"radix-ui\";\n\nimport { cn } from \"@/lib/utils\";\nimport { buttonVariants } from \"@/components/ui/button\";\n\nconst AlertDialog = AlertDialogPrimitive.Root;\nconst AlertDialogTrigger = AlertDialogPrimitive.Trigger;\n\n/**\n * Asks before something that can't be undone. Unlike Dialog there is no\n * close button and clicking the scrim does nothing: the user must choose\n * Cancel or the action.\n */\nfunction AlertDialogContent({\n  title,\n  description,\n  className,\n  children,\n  ...props\n}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {\n  title: string;\n  description?: React.ReactNode;\n}) {\n  return (\n    <AlertDialogPrimitive.Portal>\n      <AlertDialogPrimitive.Overlay className=\"fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0\" />\n      <AlertDialogPrimitive.Content\n        data-slot=\"alert-dialog-content\"\n        className={cn(\n          \"fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-2 rounded-lg border border-border bg-card px-5 pt-5 shadow-2xl outline-none\",\n          className,\n        )}\n        {...props}\n      >\n        <AlertDialogPrimitive.Title className=\"text-base font-semibold text-foreground\">\n          {title}\n        </AlertDialogPrimitive.Title>\n        {description && (\n          <AlertDialogPrimitive.Description className=\"text-sm text-muted-foreground\">\n            {description}\n          </AlertDialogPrimitive.Description>\n        )}\n        {children}\n      </AlertDialogPrimitive.Content>\n    </AlertDialogPrimitive.Portal>\n  );\n}\n\nfunction AlertDialogFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"alert-dialog-footer\"\n      className={cn(\"-mx-5 mt-3 flex justify-end gap-2 px-5 pb-5\", className)}\n      {...props}\n    />\n  );\n}\n\ntype ButtonLook = Pick<VariantProps<typeof buttonVariants>, \"variant\">;\n\n/** The confirming button. Use `variant=\"destructive\"` for deletes. */\nfunction AlertDialogAction({\n  className,\n  variant = \"default\",\n  ...props\n}: React.ComponentProps<typeof AlertDialogPrimitive.Action> & ButtonLook) {\n  return (\n    <AlertDialogPrimitive.Action\n      data-slot=\"alert-dialog-action\"\n      className={cn(buttonVariants({ variant }), className)}\n      {...props}\n    />\n  );\n}\n\nfunction AlertDialogCancel({\n  className,\n  variant = \"ghost\",\n  ...props\n}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> & ButtonLook) {\n  return (\n    <AlertDialogPrimitive.Cancel\n      data-slot=\"alert-dialog-cancel\"\n      className={cn(buttonVariants({ variant }), className)}\n      {...props}\n    />\n  );\n}\n\nexport {\n  AlertDialog,\n  AlertDialogTrigger,\n  AlertDialogContent,\n  AlertDialogFooter,\n  AlertDialogAction,\n  AlertDialogCancel,\n};\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "overlays"
+  ],
+  "type": "registry:ui"
+}

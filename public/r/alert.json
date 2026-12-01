@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "alert",
+  "title": "Alert",
+  "description": "An inline notice with a status icon, a title, an optional description and an optional action.",
+  "dependencies": [
+    "class-variance-authority"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/alert.tsx",
+      "content": "import * as React from \"react\";\nimport { cva, type VariantProps } from \"class-variance-authority\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst alertVariants = cva(\n  \"flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border px-4 py-3\",\n  {\n    variants: {\n      variant: {\n        info: \"border-primary/30 bg-primary/10\",\n        success: \"border-diff-add/30 bg-diff-add/10\",\n        warning: \"border-warning/30 bg-warning/10\",\n        error: \"border-destructive/30 bg-destructive/10\",\n      },\n    },\n    defaultVariants: { variant: \"info\" },\n  },\n);\n\nconst iconBg = {\n  info: \"bg-primary\",\n  success: \"bg-diff-add\",\n  warning: \"bg-warning\",\n  error: \"bg-destructive\",\n} as const;\n\nconst glyphs = { info: \"i\", success: \"✓\", warning: \"!\", error: \"✕\" } as const;\n\n/**\n * Inline alert strip — icon, title, description, optional action.\n * Colors come from semantic tokens only.\n */\nfunction Alert({\n  variant = \"warning\",\n  title,\n  children,\n  action,\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> &\n  VariantProps<typeof alertVariants> & {\n    title: string;\n    action?: React.ReactNode;\n  }) {\n  const v = variant ?? \"info\";\n  return (\n    <div\n      role=\"status\"\n      data-slot=\"alert\"\n      data-variant={v}\n      className={cn(alertVariants({ variant }), className)}\n      {...props}\n    >\n      <span\n        aria-hidden=\"true\"\n        className={cn(\n          \"mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white\",\n          iconBg[v],\n        )}\n      >\n        {glyphs[v]}\n      </span>\n      {/* Wraps: an action that doesn't fit beside a 12rem message moves under it. */}\n      <div className=\"min-w-0 flex-1 basis-48\">\n        <p className=\"text-sm font-medium text-foreground\">{title}</p>\n        {children && (\n          <p className=\"text-xs text-muted-foreground\">{children}</p>\n        )}\n      </div>\n      {action && <div className=\"max-w-full min-w-0 shrink-0\">{action}</div>}\n    </div>\n  );\n}\n\nexport { Alert, alertVariants };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "feedback"
+  ],
+  "type": "registry:ui"
+}

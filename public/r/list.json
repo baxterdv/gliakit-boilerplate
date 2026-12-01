@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "list",
+  "title": "List",
+  "description": "Tappable rows in a bordered surface, each with an optional leading icon, a subtitle and a trailing chevron.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/list.tsx",
+      "content": "import * as React from \"react\";\nimport { ChevronRight } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\n\n/** List — rows in a surface container. Mirrors the Figma Lists component. */\nfunction List({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"list\"\n      className={cn(\n        \"divide-y divide-border overflow-hidden rounded-lg border border-border bg-card\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\ninterface ListItemProps extends React.ComponentProps<\"button\"> {\n  /** Leading element (icon in a muted square, avatar, …). */\n  icon?: React.ReactNode;\n  title: string;\n  subtitle?: string;\n  /** Show the trailing chevron. Defaults to true. */\n  chevron?: boolean;\n}\n\nfunction ListItem({\n  icon,\n  title,\n  subtitle,\n  chevron = true,\n  className,\n  ...props\n}: ListItemProps) {\n  return (\n    <button\n      type=\"button\"\n      data-slot=\"list-item\"\n      className={cn(\n        \"flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40\",\n        className,\n      )}\n      {...props}\n    >\n      {icon && (\n        <span className=\"flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground\">\n          {icon}\n        </span>\n      )}\n      <span className=\"min-w-0 flex-1\">\n        <span className=\"block truncate text-sm font-medium text-foreground\">\n          {title}\n        </span>\n        {subtitle && (\n          // Two lines before it's cut, so a short description is read whole.\n          <span className=\"line-clamp-2 text-xs text-muted-foreground\">\n            {subtitle}\n          </span>\n        )}\n      </span>\n      {chevron && (\n        <ChevronRight className=\"size-4 shrink-0 text-muted-foreground\" />\n      )}\n    </button>\n  );\n}\n\nexport { List, ListItem };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "data-display"
+  ],
+  "type": "registry:ui"
+}

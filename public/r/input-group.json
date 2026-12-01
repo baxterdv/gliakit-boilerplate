@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input-group",
+  "title": "Input group",
+  "description": "Wraps an input with leading or trailing icons, text and buttons in one bordered control.",
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json",
+    "https://www.gliakit.com/r/input.json",
+    "https://www.gliakit.com/r/button.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/input-group.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\nimport { cn } from \"@/lib/utils\";\nimport { useFieldControl } from \"@/components/ui/input\";\nimport { Button } from \"@/components/ui/button\";\n\n/**\n * An input with things attached inside its border: an icon, a unit, a\n * button. The group carries the field look (same as Input) and lights up\n * when the input inside is focused or invalid.\n */\nfunction InputGroup({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"input-group\"\n      className={cn(\n        \"flex h-control w-full min-w-0 items-center rounded-md border border-input bg-card text-sm shadow-xs transition-colors\",\n        \"has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/40\",\n        \"has-[[data-slot=input-group-control][aria-invalid=true]]:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:ring-2 has-[[data-slot=input-group-control][aria-invalid=true]]:ring-destructive/25\",\n        \"has-[[data-slot=input-group-control]:disabled]:opacity-50\",\n        \"has-[[data-align=inline-start]]:[&>input]:pl-2 has-[[data-align=inline-end]]:[&>input]:pr-2\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\n/** The input itself, borderless inside the group. */\nfunction InputGroupInput({ className, ...rest }: React.ComponentProps<\"input\">) {\n  const props = useFieldControl(rest);\n  return (\n    <input\n      data-slot=\"input-group-control\"\n      className={cn(\n        \"h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:pointer-events-none\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\n/** Icons, text or buttons at the start or end. Clicking it focuses the input. */\nfunction InputGroupAddon({\n  align = \"inline-start\",\n  className,\n  onClick,\n  ...props\n}: React.ComponentProps<\"div\"> & { align?: \"inline-start\" | \"inline-end\" }) {\n  return (\n    <div\n      data-slot=\"input-group-addon\"\n      data-align={align}\n      onClick={(e) => {\n        onClick?.(e);\n        if ((e.target as HTMLElement).closest(\"button\")) return;\n        e.currentTarget.parentElement?.querySelector<HTMLInputElement>(\"[data-slot=input-group-control]\")?.focus();\n      }}\n      className={cn(\n        \"flex h-full shrink-0 cursor-text items-center gap-1.5 text-muted-foreground select-none [&_svg:not([class*='size-'])]:size-4\",\n        align === \"inline-start\" ? \"order-first pl-3\" : \"order-last pr-1.5 has-[>span:last-child]:pr-3\",\n        className,\n      )}\n      {...props}\n    />\n  );\n}\n\n/** A unit or prefix such as \"€\" or \".com\". */\nfunction InputGroupText({ className, ...props }: React.ComponentProps<\"span\">) {\n  return <span className={cn(\"text-sm text-muted-foreground\", className)} {...props} />;\n}\n\n/** A small button inside the field: clear, copy, show password. */\nfunction InputGroupButton({\n  variant = \"ghost\",\n  size = \"icon-xs\",\n  type = \"button\",\n  ...props\n}: React.ComponentProps<typeof Button>) {\n  return <Button data-slot=\"input-group-button\" variant={variant} size={size} type={type} {...props} />;\n}\n\nexport { InputGroup, InputGroupInput, InputGroupAddon, InputGroupText, InputGroupButton };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "forms"
+  ],
+  "type": "registry:ui"
+}

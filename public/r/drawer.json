@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "drawer",
+  "title": "Drawer",
+  "description": "A panel that slides up from the bottom of the screen, the mobile-friendly cousin of Sheet.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/drawer.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { Dialog as DialogPrimitive } from \"radix-ui\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst Drawer = DialogPrimitive.Root;\nconst DrawerTrigger = DialogPrimitive.Trigger;\nconst DrawerClose = DialogPrimitive.Close;\n\n/**\n * Drawer — a panel that slides up from the bottom, the mobile-friendly\n * cousin of Sheet. Closes on Esc, the scrim or a DrawerClose; it doesn't\n * follow a drag gesture.\n */\nfunction DrawerContent({\n  title,\n  description,\n  className,\n  children,\n  ...props\n}: React.ComponentProps<typeof DialogPrimitive.Content> & {\n  title: string;\n  description?: React.ReactNode;\n}) {\n  return (\n    <DialogPrimitive.Portal>\n      <DialogPrimitive.Overlay className=\"fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0\" />\n      <DialogPrimitive.Content\n        data-slot=\"drawer-content\"\n        className={cn(\n          \"fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85vh] w-full max-w-xl flex-col rounded-t-xl border border-b-0 border-border bg-card shadow-2xl outline-none\",\n          \"data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom data-[state=open]:duration-300 data-[state=closed]:duration-200\",\n          className,\n        )}\n        {...props}\n      >\n        <div aria-hidden className=\"mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-border\" />\n        <div className=\"flex flex-col gap-1 px-5 pt-3 pb-2 text-center\">\n          <DialogPrimitive.Title className=\"text-sm font-semibold text-foreground\">\n            {title}\n          </DialogPrimitive.Title>\n          {description && (\n            <DialogPrimitive.Description className=\"text-sm text-muted-foreground\">\n              {description}\n            </DialogPrimitive.Description>\n          )}\n        </div>\n        {children}\n      </DialogPrimitive.Content>\n    </DialogPrimitive.Portal>\n  );\n}\n\nfunction DrawerBody({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"drawer-body\"\n      className={cn(\"flex-1 overflow-y-auto px-5 py-3\", className)}\n      {...props}\n    />\n  );\n}\n\nfunction DrawerFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"drawer-footer\"\n      className={cn(\"flex flex-col gap-2 px-5 pt-2 pb-5\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Drawer, DrawerTrigger, DrawerClose, DrawerContent, DrawerBody, DrawerFooter };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "overlays"
+  ],
+  "type": "registry:ui"
+}

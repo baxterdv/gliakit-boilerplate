@@ -65,6 +65,28 @@ violet→cyan signature gradient is reserved for the hero keyword, the
 gradient button, and signal dividers. Dark is default; semantic tokens
 make light mode free.
 
+## Just the components (shadcn registry)
+
+Every component in `src/components/ui` also installs on its own into any
+shadcn/ui project, with the shadcn CLI:
+
+```bash
+npx shadcn@latest add https://www.gliakit.com/r/button.json
+```
+
+Swap `button` for any of the 50 components (`date-range-picker`, `combobox`,
+`table-toolbar`, `area-chart`…); the full list is in `registry.json`. Each one
+brings the few extra tokens it needs (`tokens`) and leaves your own theme as
+it is. For the kit's violet palette and radius scale as well:
+
+```bash
+npx shadcn@latest add https://www.gliakit.com/r/theme.json
+```
+
+The components are built on Radix (`radix-ui`), whichever primitives your
+project's own style uses. To rebuild the registry after changing a component:
+`npm run registry:build` (it writes `registry.json` and `public/r`).
+
 ## Figma
 
 The companion Figma file mirrors this system 1:1 — same variables, same

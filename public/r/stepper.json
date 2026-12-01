@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "stepper",
+  "title": "Stepper",
+  "description": "Segmented progress for multi-step flows: a bar and a numbered label per step, filled up to the current one.",
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/stepper.tsx",
+      "content": "import * as React from \"react\";\n\nimport { cn } from \"@/lib/utils\";\n\ninterface StepperProps {\n  steps: string[];\n  /** Index of the current step (0-based). Earlier steps read as complete. */\n  current: number;\n  className?: string;\n}\n\n/**\n * Stepper — segmented progress with numbered labels. Complete and current\n * steps get a filled bar; upcoming steps a muted one. Mirrors the Figma\n * Stepper component.\n */\nfunction Stepper({ steps, current, className }: StepperProps) {\n  return (\n    <ol data-slot=\"stepper\" className={cn(\"flex w-full gap-6\", className)}>\n      {steps.map((label, i) => {\n        const reached = i <= current;\n        return (\n          <li key={label} aria-current={i === current ? \"step\" : undefined} className=\"flex flex-1 flex-col gap-2.5\">\n            <span\n              aria-hidden=\"true\"\n              className={cn(\n                \"h-1.5 w-full rounded-full\",\n                reached ? \"bg-primary\" : \"bg-muted\",\n              )}\n            />\n            <span\n              className={cn(\n                \"text-sm\",\n                i === current\n                  ? \"font-semibold text-foreground\"\n                  : reached\n                    ? \"font-medium text-foreground\"\n                    : \"text-muted-foreground\",\n              )}\n            >\n              {i + 1}. {label}\n              {/* The bars say it by colour; this says it in words. */}\n              <span className=\"sr-only\">{i < current ? \", completed\" : i === current ? \", current step\" : \"\"}</span>\n            </span>\n          </li>\n        );\n      })}\n    </ol>\n  );\n}\n\nexport { Stepper };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "navigation"
+  ],
+  "type": "registry:ui"
+}

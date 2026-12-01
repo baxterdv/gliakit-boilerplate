@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dialog",
+  "title": "Dialog",
+  "description": "A centred modal over a scrim, with a title bar, a body and a footer, built on Radix Dialog.",
+  "dependencies": [
+    "lucide-react",
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/dialog.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { Dialog as DialogPrimitive } from \"radix-ui\";\nimport { X } from \"lucide-react\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst Dialog = DialogPrimitive.Root;\nconst DialogTrigger = DialogPrimitive.Trigger;\nconst DialogClose = DialogPrimitive.Close;\n\nconst SIZE = {\n  sm: \"max-w-sm\",\n  md: \"max-w-md\",\n  lg: \"max-w-2xl\",\n} as const;\n\n/** Centered dialog surface over a scrim, with title bar + close button. */\nfunction DialogContent({\n  title,\n  size = \"md\",\n  className,\n  children,\n  ...props\n}: React.ComponentProps<typeof DialogPrimitive.Content> & {\n  title: string;\n  /** sm 384px · md 448px · lg 672px, matching the Figma Modal variants. */\n  size?: keyof typeof SIZE;\n}) {\n  return (\n    <DialogPrimitive.Portal>\n      <DialogPrimitive.Overlay className=\"fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0\" />\n      <DialogPrimitive.Content\n        data-slot=\"dialog-content\"\n        className={cn(\n          \"fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-card shadow-2xl outline-none\",\n          SIZE[size],\n          className,\n        )}\n        {...props}\n      >\n        <div className=\"flex items-center justify-between border-b border-border px-5 py-3.5\">\n          <DialogPrimitive.Title className=\"text-sm font-semibold text-foreground\">\n            {title}\n          </DialogPrimitive.Title>\n          <DialogPrimitive.Close\n            aria-label=\"Close\"\n            className=\"rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground\"\n          >\n            <X className=\"size-4\" />\n          </DialogPrimitive.Close>\n        </div>\n        {children}\n      </DialogPrimitive.Content>\n    </DialogPrimitive.Portal>\n  );\n}\n\nfunction DialogBody({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"dialog-body\"\n      className={cn(\"px-5 py-4 text-sm text-muted-foreground\", className)}\n      {...props}\n    />\n  );\n}\n\nfunction DialogFooter({ className, ...props }: React.ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"dialog-footer\"\n      className={cn(\"flex justify-end gap-2 px-5 pb-5\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Dialog, DialogTrigger, DialogClose, DialogContent, DialogBody, DialogFooter };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "overlays"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "badge",
+  "title": "Badge",
+  "description": "A small pill for status and labels, in neutral, accent, success, warning, error and outline variants.",
+  "dependencies": [
+    "class-variance-authority"
+  ],
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/badge.tsx",
+      "content": "import * as React from \"react\";\nimport { cva, type VariantProps } from \"class-variance-authority\";\n\nimport { cn } from \"@/lib/utils\";\n\nconst badgeVariants = cva(\n  \"inline-flex max-w-[min(100%,12rem)] shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap\",\n  {\n    variants: {\n      variant: {\n        neutral: \"bg-muted text-muted-foreground\",\n        accent: \"bg-primary-strong text-primary-foreground\",\n        success: \"bg-diff-add/15 text-diff-add\",\n        warning: \"bg-warning/15 text-warning-foreground\",\n        error: \"bg-destructive/15 text-destructive\",\n        outline: \"border border-border text-foreground\",\n      },\n    },\n    defaultVariants: { variant: \"neutral\" },\n  },\n);\n\n/**\n * A short label. It never grows past its container: longer text ends in an\n * ellipsis (the whole of it in a tooltip) instead of running out of the row.\n */\nfunction Badge({\n  className,\n  variant,\n  children,\n  title,\n  ...props\n}: React.ComponentProps<\"span\"> & VariantProps<typeof badgeVariants>) {\n  const text = typeof children === \"string\" ? children : undefined;\n  return (\n    <span\n      data-slot=\"badge\"\n      className={cn(badgeVariants({ variant }), className)}\n      title={title ?? text}\n      {...props}\n    >\n      {React.Children.map(children, (c) =>\n        typeof c === \"string\" || typeof c === \"number\" ? <span className=\"min-w-0 truncate\">{c}</span> : c,\n      )}\n    </span>\n  );\n}\n\nexport { Badge, badgeVariants };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "data-display"
+  ],
+  "type": "registry:ui"
+}
