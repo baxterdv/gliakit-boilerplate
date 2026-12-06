@@ -5,11 +5,35 @@ Figma, code, and your AI tools. Thirteen screens, with route protection,
 payments, database and email ready to switch on — composable, on-brand, and
 readable by Cursor and Claude Code.
 
-**[Live demo](https://demo.gliakit.com)** · **[Components and docs](https://www.gliakit.com/components)** · Free for personal and commercial projects ([license](LICENSE.md))
+**[Live demo](https://demo.gliakit.com)** · **[Components and docs](https://www.gliakit.com/components)** · **[Figma file](https://www.figma.com/community/file/1662380003116366149/gliakit-saas-ui-kit-design-system-figma-code)** · Free for personal and commercial projects ([license](LICENSE.md))
+
+[![The Talvo demo's Overview: cash on hand, money expected in and going out, the 90-day cash horizon, today's tasks and what needs attention](.github/screenshots/talvo-dashboard.webp)](https://demo.gliakit.com)
+
+<table>
+  <tr>
+    <td><img src=".github/screenshots/talvo-cash-flow.webp" alt="Cash flow: the forecast with its income and spending views"></td>
+    <td><img src=".github/screenshots/talvo-payments.webp" alt="Payments: bills waiting for approval in an inbox-style list"></td>
+    <td><img src=".github/screenshots/talvo-deals.webp" alt="Deals: a timeline of deals by stage"></td>
+  </tr>
+  <tr>
+    <td align="center">Cash flow</td>
+    <td align="center">Payments</td>
+    <td align="center">Deals</td>
+  </tr>
+</table>
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fbaxterdv%2Fgliakit-boilerplate)
 
 The deployed copy runs on demo data, with no keys to set.
+
+## What's inside
+
+- **Next.js 16, React 19, TypeScript and Tailwind CSS 4**, on shadcn/ui-style components built with Radix
+- **13 screens**, routed, running on demo data until you add keys
+- **About 50 components**, each documented with live previews, also installable on their own from the shadcn registry
+- **Auth, payments, database and email** (Clerk, Stripe, Prisma, Resend), switched on by adding their keys
+- **A Figma design system** with the same tokens and components, in light and dark
+- **Rules for coding agents**: `CLAUDE.md`, `AGENTS.md`, `.cursor/rules` and a prompt library
 
 ## Quickstart (zero config)
 
@@ -62,8 +86,8 @@ Semantic tokens only (`bg-background`, `bg-card`, `text-foreground`,
 Headings are Bricolage Grotesque (`font-heading`), body is Geist, labels
 and numbers are JetBrains Mono. Hairline borders do structure; the
 violet→cyan signature gradient is reserved for the hero keyword, the
-gradient button, and signal dividers. Dark is default; semantic tokens
-make light mode free.
+gradient button, and signal dividers. Light is the default; semantic
+tokens make dark mode free.
 
 ## Just the components (shadcn registry)
 
@@ -92,6 +116,16 @@ project's own style uses. To rebuild the registry after changing a component:
 The companion Figma file mirrors this system 1:1 — same variables, same
 components, the same screens in light and dark. Design there, build
 here, and nothing drifts.
+
+## Want your own app designed on it?
+
+The kit is what [GliaKit Studio](https://www.gliakit.com) designs with. Describe your
+app, and Studio designs every page of it on this same system, in your brand,
+then hands you the code as a Next.js project like this one, or sends it to
+Figma. Talvo, the demo above, was designed that way.
+
+- **[See apps designed in Studio](https://www.gliakit.com/examples)**, each with the prompt behind it
+- **[Start a free trial](https://studio.gliakit.com/sign-up)**, no card
 
 ## License
 
