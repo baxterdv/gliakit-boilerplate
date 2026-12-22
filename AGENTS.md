@@ -83,7 +83,8 @@ errors that say what happened and how to fix it.
 - Auth screens: `src/app/(auth)/*`. Demo data for the kit's older
   components: `src/lib/data.ts` · DB: `prisma/schema.prisma` +
   `src/lib/db.ts` · Service flags: `src/lib/env.ts`
-  (`features.auth/db/payments/email`) · Reusable prompts: `prompts/` ·
+  (`features.auth/db/payments/email`) · Who is on which plan:
+  `src/lib/billing.ts` (`getPlan(userId)`) · Reusable prompts: `prompts/` ·
   Cursor rules: `.cursor/rules/`.
 
 ## Adding a screen

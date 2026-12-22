@@ -64,8 +64,26 @@ integration on restart (see `src/lib/env.ts`):
 |---|---|---|
 | **Database** (Prisma · SQLite) | `DATABASE_URL` | `npm run db:push && npm run db:seed`, then swap screens to DB reads |
 | **Auth** (Clerk) | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | `src/proxy.ts` protects the app routes, with Clerk's own sign-in. The sign-in, sign-up and reset screens are designs, ready to connect to Clerk's components |
-| **Payments** (Stripe) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `/api/checkout` + `/api/webhooks/stripe` |
+| **Payments** (Stripe) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PRICE_PRO`, `NEXT_PUBLIC_STRIPE_PRICE_TEAM` | `/api/checkout` + `/api/webhooks/stripe`. With the database and auth on too, plans are saved (below) |
 | **Email** (Resend) | `RESEND_API_KEY`, `EMAIL_FROM` | `sendWelcomeEmail()` in `src/lib/email.ts` |
+
+### Who is on which plan
+
+With Stripe, the database and Clerk switched on, paying moves a user to the
+plan they bought, and a subscription that ends moves them back to free. Read
+it anywhere on the server with `getPlan(userId)` from `src/lib/billing.ts`.
+
+In Stripe, point a webhook at `/api/webhooks/stripe` with these events:
+
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+- `checkout.session.completed`, `checkout.session.async_payment_succeeded` (for one-time prices)
+
+If you set up your database before this was added, run `npm run db:push` once.
+A page for customers to cancel or change their card isn't included: Stripe's
+customer portal does that.
+
+Tested with simulated Stripe events. Try it in Stripe's test mode before you go
+live.
 
 ## Build with AI
 

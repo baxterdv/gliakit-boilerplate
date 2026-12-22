@@ -26,12 +26,18 @@ export async function createCheckoutSession(opts: {
   clientReferenceId?: string;
   mode?: "payment" | "subscription";
 }) {
+  const mode = opts.mode ?? "subscription";
   return stripe().checkout.sessions.create({
-    mode: opts.mode ?? "subscription",
+    mode,
     line_items: [{ price: opts.priceId, quantity: 1 }],
     success_url: opts.successUrl,
     cancel_url: opts.cancelUrl,
     customer_email: opts.customerEmail,
     client_reference_id: opts.clientReferenceId,
+    // What the webhook reads to know who bought what (see lib/billing.ts).
+    metadata: { priceId: opts.priceId },
+    ...(mode === "subscription" && opts.clientReferenceId
+      ? { subscription_data: { metadata: { userId: opts.clientReferenceId } } }
+      : {}),
   });
 }

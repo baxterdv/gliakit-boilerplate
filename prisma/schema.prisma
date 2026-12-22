@@ -32,6 +32,7 @@ model Subscription {
   plan                 Plan     @default(FREE)
   status               SubStatus @default(ACTIVE)
   currentPeriodEnd     DateTime?
+  oneTimePlan          Plan? // bought with a single payment; cancelling a subscription leaves it alone
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 }
