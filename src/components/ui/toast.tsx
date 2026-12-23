@@ -3,11 +3,17 @@ import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * The icon's disc and its glyph. The info disc is the brand's fill under its own label colour; a status disc takes
+ * black or white by how light its colour is (the same in any theme or palette): a white glyph on the dark theme's
+ * green or amber read at about 2:1.
+ */
+const ON_STATUS = "text-[oklch(from_var(--disc)_clamp(0,(0.68-l)*1000,1)_0_0)]";
 const iconBg = {
-  info: "bg-primary",
-  success: "bg-diff-add",
-  warning: "bg-warning",
-  error: "bg-destructive",
+  info: "bg-primary-strong text-primary-foreground",
+  success: `bg-diff-add [--disc:var(--diff-add)] ${ON_STATUS}`,
+  warning: `bg-warning [--disc:var(--warning)] ${ON_STATUS}`,
+  error: `bg-destructive [--disc:var(--destructive)] ${ON_STATUS}`,
 } as const;
 
 const glyphs = { info: "i", success: "✓", warning: "!", error: "✕" } as const;
@@ -41,7 +47,7 @@ function Toast({
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white",
+          "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
           iconBg[variant],
         )}
       >

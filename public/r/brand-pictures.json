@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "brand-pictures",
+  "title": "Brand pictures",
+  "description": "Gives the components below it an app's own pictures by name, with brand art drawn wherever there is none.",
+  "registryDependencies": [
+    "https://www.gliakit.com/r/tokens.json",
+    "https://www.gliakit.com/r/brand-art.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/brand-pictures.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\nimport { BrandArt as Art } from \"@/components/ui/brand-art\";\n\n/**\n * An app's own pictures (an imported app's covers, photos and illustrations), by the words each belongs with:\n * lower-case letters and digits, to a stored picture's id or address.\n */\nexport type PictureIndex = Record<string, string>;\n\nconst Pictures = React.createContext<PictureIndex | null>(null);\n\n/** Gives every block below it the app's own pictures. */\nexport function PicturesProvider({ value, children }: { value: PictureIndex | null | undefined; children: React.ReactNode }) {\n  return <Pictures.Provider value={value ?? null}>{children}</Pictures.Provider>;\n}\n\n/** Words as the index keys them. */\nexport const pictureKey = (words: string) => words.toLowerCase().replace(/[^a-z0-9]+/g, \" \").trim();\n\n/** The picture that belongs with these words: the same words, or (for a name a card shortened) the ones that start the same. */\nexport function pictureFor(index: PictureIndex, words: string): string | undefined {\n  const key = pictureKey(words);\n  if (key.length < 3) return undefined;\n  if (index[key]) return index[key];\n  if (key.length < 8) return undefined;\n  for (const [label, id] of Object.entries(index)) if (label.length >= 8 && (label.startsWith(key) || key.startsWith(label))) return id;\n  return undefined;\n}\n\n/**\n * BrandArt as the kit's blocks draw it: an item the app has a real picture of shows that picture, whole, in the\n * place its art would take. Art drawn as a backdrop (no glyph) or as a pattern stays art.\n */\nexport function BrandArt(props: React.ComponentProps<typeof Art>) {\n  const index = React.useContext(Pictures);\n  if (props.src || !index || props.glyph === false || (props.kind && props.kind !== \"placeholder\")) return <Art {...props} />;\n  const src = pictureFor(index, props.seed);\n  return src ? <Art {...props} src={src} fit=\"contain\" className={`${props.className ?? \"\"} bg-muted/50`} /> : <Art {...props} />;\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "data-display"
+  ],
+  "type": "registry:ui"
+}

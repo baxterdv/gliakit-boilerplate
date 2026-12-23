@@ -21,10 +21,10 @@ export default function AuthLayout({
       />
       <Link href="/dashboard" className="mb-8 flex items-center gap-2.5">
         <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-md bg-primary-strong font-heading text-base font-semibold text-primary-foreground">
-          T
+          M
         </span>
         <span className="font-heading text-lg font-semibold tracking-tight text-foreground">
-          Talvo
+          Monthwell
         </span>
       </Link>
       <div className="w-full max-w-sm rounded-lg border border-border bg-card p-6 shadow-lg">

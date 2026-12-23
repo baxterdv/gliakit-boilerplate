@@ -8,10 +8,11 @@ import { NextResponse } from "next/server";
  */
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
-  "/cash-flow(.*)",
-  "/payments(.*)",
-  "/calendar(.*)",
-  "/deals(.*)",
+  "/assistant(.*)",
+  "/transactions(.*)",
+  "/wallet(.*)",
+  "/budget(.*)",
+  "/goals(.*)",
   "/reports(.*)",
   "/settings(.*)",
 ]);

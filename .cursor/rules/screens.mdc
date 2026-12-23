@@ -9,7 +9,7 @@ alwaysApply: false
 ## Authenticated app screens
 
 Create `src/app/(app)/<route>/page.tsx`. Every screen is wrapped in
-`TalvoFrame` (the app shell: navigation, header, ⌘K), with the page's nav
+`MonthwellFrame` (the app shell: navigation, header, ⌘K), with the page's nav
 index, and composed of the section blocks in `src/components/studio/blocks.tsx`
 laid out with `Columns` from `src/components/studio/frames.tsx`.
 
@@ -18,7 +18,7 @@ Skeleton:
 ```tsx
 import type { Metadata } from "next";
 
-import { TalvoFrame } from "@/components/app/talvo";
+import { MonthwellFrame } from "@/components/app/monthwell";
 import { Bare, Columns } from "@/components/studio/frames";
 import { DataTableCard, PageHeaderBlock, StatRow } from "@/components/studio/blocks";
 
@@ -26,27 +26,28 @@ export const metadata: Metadata = { title: "Screen name" };
 
 export default function Page() {
   return (
-    <TalvoFrame current={7}>
+    <MonthwellFrame current={8}>
       <Bare>
         <PageHeaderBlock title="Screen name" description="What it's for" primaryAction="Primary action" />
       </Bare>
       <StatRow stats={[/* … */]} />
       <Columns>{/* two blocks side by side */}</Columns>
-    </TalvoFrame>
+    </MonthwellFrame>
   );
 }
 ```
 
 Then register it: add its name to `NAV` and its route to `LINKS` in
-`src/components/app/talvo.tsx` (in the same position; `current` is that
+`src/components/app/monthwell.tsx` (in the same position; `current` is that
 index), and add the route to the protected routes in `src/proxy.ts`.
 
 ## Patterns by screen type
 
-- **List screen** → `FilterBarBlock` + `DataTableCard` (see `/payments`)
-- **Overview** → `StatRow`, charts and lists in `Columns` (see `/dashboard`)
-- **Time** → `ScheduleCard` or a calendar (see `/calendar`)
-- **Pipeline** → `BoardBlock` (see `/deals`)
+- **List screen** → `DataTableCard`, with `FilterBarBlock` above it when it needs more filters (see `/transactions`)
+- **Overview** → figures, charts and lists in `Columns` (see `/dashboard` and `/reports`)
+- **One record** → `frame="detail"` with its facts in `aside` (see `/goals/lisbon-trip`)
+- **Time** → `ScheduleCard` or `CalendarCard`
+- **Pipeline** → `BoardBlock`
 - **Settings** → tabs in the page header with `OnTab` sections (see `/settings`)
 - **Auth** → `src/app/(auth)/<route>/page.tsx`; the layout centers a card
 

@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { Sparkline } from "@/components/ui/chart";
+import { CardExtras, CardExtrasScope, CardExtrasSlot } from "@/components/ui/card-extras";
 
 const cardVariants = cva(
   // min-w-0: in a grid or a row a card takes the room it's given; long content
@@ -25,14 +26,20 @@ const cardVariants = cva(
 function Card({
   className,
   variant,
+  children,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof cardVariants>) {
+  // Extras from outside (CardExtras) draw above and below its own content; nothing when there are none.
   return (
     <div
       data-slot="card"
       className={cn(cardVariants({ variant }), className)}
       {...props}
-    />
+    >
+      <CardExtrasSlot where="above" />
+      <CardExtrasScope>{children}</CardExtrasScope>
+      <CardExtrasSlot where="below" />
+    </div>
   );
 }
 
@@ -66,7 +73,7 @@ function CardHeader({
       className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-4", className)}
     >
       <div className="min-w-0 flex-[1_1_12rem]">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h2 className="font-heading text-[15px] font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground">{title}</h2>
         {description && (
           <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
         )}
@@ -158,7 +165,7 @@ function StatCard({
           {unit && <span className="ml-0.5 text-lg text-muted-foreground">{unit}</span>}
         </p>
         {/* The sparkline needs room beside the figure: a narrow card (four in a row on a small page) does without it. */}
-        {spark && (
+        {spark && spark.length > 1 && (
           <span className="hidden shrink-0 @min-[12rem]:block">
             <Sparkline data={spark} tone={good === null ? "muted" : good ? "success" : "destructive"} />
           </span>
@@ -169,4 +176,4 @@ function StatCard({
   );
 }
 
-export { Card, CardMedia, CardHeader, CardContent, CardFooter, StatCard, cardVariants };
+export { Card, CardExtras, CardMedia, CardHeader, CardContent, CardFooter, StatCard, cardVariants };

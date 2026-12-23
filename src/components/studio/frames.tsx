@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import {
+  ArrowDownRight,
+  ArrowLeftRight,
   ArrowUpRight,
   BarChart3,
   Bell,
@@ -17,6 +19,7 @@ import {
   LogOut,
   ListChecks,
   Menu,
+  PiggyBank,
   Plus,
   Search,
   Building2,
@@ -57,6 +60,8 @@ import {
   GraduationCap,
   Wallet,
   MapPin,
+  Flame,
+  Target,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -65,6 +70,7 @@ import { ThemeToggle } from "@/components/app/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import { Sparkline } from "@/components/ui/chart";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { CommandPalette, openCommandPalette, type CommandItem } from "@/components/ui/command";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -109,7 +115,7 @@ type AppLayout =
   | "docked"
   | "workspace";
 /** A page's composition: rows of cards, or a record's detail page (PAGE_FRAMES in types.ts). */
-type PageFrame = "grid" | "detail" | "fill" | "settings" | "focus" | "split" | "board";
+type PageFrame = "grid" | "detail" | "fill" | "settings" | "focus" | "split" | "board" | "stage";
 
 /** Optional app shell extras: nav counts, link groups, the team, a promo card, a search bar. */
 export interface Shell {
@@ -137,13 +143,19 @@ export interface Shell {
   sidebar?: {
     tone?: "card" | "tinted" | "inverse" | "brand" | "canvas" | "glass" | "gradient";
     width?: "narrow" | "regular" | "wide";
-    nav?: "list" | "pills" | "boxed" | "minimal" | "tree" | "bar" | "brand" | "ink" | "dot";
+    nav?: "list" | "pills" | "boxed" | "minimal" | "tree" | "bar" | "brand" | "ink" | "dot" | "cut";
     /** How the sidebar meets the page: a line (the default), nothing, a soft shadow, or floating. */
     edge?: "line" | "none" | "shadow" | "float";
     parts?: SidebarPart[];
   };
   /** The top bar: a line under it (the default), plain, frosted, the brand, dark, or floating. */
   topbar?: "line" | "plain" | "blur" | "brand" | "inverse" | "float";
+  /** A phone app's tab bar: floating (absent) or a bar across the foot. */
+  tabbar?: "float" | "bar";
+  /** Live figures as chips in the top bar: a live count, a share of a goal as a ring, a streak. */
+  status?: { value: string; label?: string; kind?: "plain" | "live" | "ring" | "streak"; pct?: number; delta?: string }[];
+  /** A strip along the foot of the app: keyboard shortcuts and a note. */
+  hints?: { keys: { keys: string[]; label: string }[]; note?: string };
 }
 type SidebarPart =
   | "brand"
@@ -162,7 +174,9 @@ type SidebarPart =
 
 // The shell extras and the side column reach every layout's parts through
 // context, so each of the nine layouts doesn't thread them by hand.
-const ShellContext = React.createContext<{ shell: Shell; aside?: React.ReactNode; list?: React.ReactNode; frame?: PageFrame; current: number; links?: string[]; onPage?: (index: number) => void; mobileTabs?: boolean }>({ shell: {}, current: 0 });
+const ShellContext = React.createContext<{ shell: Shell; aside?: React.ReactNode; list?: React.ReactNode; frame?: PageFrame; current: number; links?: string[]; onPage?: (index: number) => void; mobileTabs?: boolean; /** A phone app (layout "phone"): phone screens at every width. */ phone?: boolean }>({ shell: {}, current: 0 });
+/** Inside a phone app (layout "phone"): sections and overlays take their phone forms (a back button, bottom sheets). */
+const usePhoneApp = () => React.useContext(ShellContext).phone === true;
 
 /** What ⌘K can find on the page besides pages and actions: records and people, registered by the sections that show them. */
 type SearchEntry = { group: "Records" | "People"; label: string; detail?: string };
@@ -256,6 +270,8 @@ function AppActions({ nav, appName, links, onPage, children }: { nav: string[]; 
     else goToPage(i, links);
     return true;
   };
+  // A phone app's toasts rise above its tab bar, in its column.
+  const phone = usePhoneApp();
   return (
     <AppActionsContext.Provider value={{ notify, go, confirm, nav, appName }}>
       {children}
@@ -269,7 +285,13 @@ function AppActions({ nav, appName, links, onPage, children }: { nav: string[]; 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 left-4 z-[60] flex flex-col items-end gap-2 sm:left-auto">
+      <div
+        aria-live="polite"
+        className={cn(
+          "pointer-events-none fixed z-[60] flex flex-col gap-2",
+          phone ? "bottom-28 left-1/2 w-[calc(100%-2rem)] max-w-[448px] -translate-x-1/2 items-center" : "right-4 bottom-4 left-4 items-end sm:left-auto",
+        )}
+      >
         {notices.map((n) => (
           <Toast key={n.key} variant={n.tone} onDismiss={() => setNotices((list) => list.filter((x) => x.key !== n.key))} className="pointer-events-auto max-w-sm">
             {n.text}
@@ -479,6 +501,9 @@ const NAV_ICONS = {
   learn: GraduationCap,
   wallet: Wallet,
   places: MapPin,
+  transfers: ArrowLeftRight,
+  budget: PiggyBank,
+  goals: Target,
 };
 type NavIcon = keyof typeof NAV_ICONS;
 
@@ -496,7 +521,10 @@ const ICON_RULES: [RegExp, NavIcon][] = [
   [/trash|\bbin\b|deleted/i, "trash"],
   [/\bshared?\b/i, "shared"],
   [/learn|academy|tutorial|guide/i, "learn"],
-  [/wallet|expense|finance|money|budget/i, "wallet"],
+  [/\btransactions?\b|\btransfers?\b/i, "transfers"],
+  [/\bbudgets?\b|\bsavings?\b/i, "budget"],
+  [/\bgoals?\b/i, "goals"],
+  [/wallet|expense|finance|money/i, "wallet"],
   [/\bmaps?\b|location|places/i, "places"],
   [/customer|patient|member|client|guest|user|people|team|student|creator|volunteer/i, "people"],
   [/appointment|booking|calendar|schedule|reservation|class|shift|event/i, "calendar"],
@@ -636,6 +664,7 @@ function NavLink({
       title={iconOnly ? label : undefined}
       aria-label={iconOnly ? label : undefined}
       aria-expanded={kids.length ? active : undefined}
+      data-cut={style === "cut" && active && !iconOnly ? "" : undefined}
       className={cn(
         "relative flex items-center gap-2.5 text-sm transition-colors",
         style === "pills" ? "rounded-full" : style === "minimal" || style === "dot" ? "rounded-none" : "rounded-md",
@@ -864,10 +893,39 @@ function NoteCard({ text, links }: { text: string; links: { label: string; href:
 
 const SIDEBAR_WIDTH = { narrow: "w-52", regular: "w-60", wide: "w-72" } as const;
 /* Sidebar tones: the card (the layout's own), a tint, dark surfaces, or the brand fill with its AA text. */
+/**
+ * The page's own colours for the cut nav style's open item (globals.css), set outside the sidebar: a custom
+ * property's var() resolves where it is set, so a dark or brand sidebar's own tokens never reach these.
+ */
+const CUT_VARS = { "--nav-cut": "var(--background)", "--nav-cut-ink": "var(--foreground)", "--nav-cut-mark": "var(--primary-ink)" } as React.CSSProperties;
+
 const SIDEBAR_TONE: Record<string, React.CSSProperties> = {
   // backgroundColor set inline so a glass theme doesn't turn the fill translucent under its text.
   // The brand as it reads on dark (--studio-ink-dark): a dark brand's own ink would vanish on this sidebar.
-  inverse: { "--background": "#0a0a0f", "--card": "#111118", "--card-foreground": "#ededf2", "--foreground": "#ededf2", "--muted": "#16161e", "--muted-foreground": "#8a8a99", "--border": "#1f1f2a", "--primary-ink": "var(--studio-ink-dark)", "--primary-mark": "var(--studio-ink-dark)", colorScheme: "dark", backgroundColor: "var(--background)", backdropFilter: "none" } as React.CSSProperties,
+  // Data marks (the sidebar's sparkline and meters) and its buttons likewise, and the charts in their dark-mode colours.
+  inverse: {
+    "--background": "#0a0a0f",
+    "--card": "#111118",
+    "--card-foreground": "#ededf2",
+    "--foreground": "#ededf2",
+    "--muted": "#16161e",
+    "--muted-foreground": "#8a8a99",
+    "--border": "#1f1f2a",
+    "--primary-ink": "var(--studio-ink-dark)",
+    "--primary-mark": "var(--studio-ink-dark)",
+    "--primary": "var(--studio-ink-dark)",
+    "--primary-strong": "var(--studio-ink-dark)",
+    "--primary-foreground": "#0a0a0f",
+    "--highlight": "var(--studio-mark-dark)",
+    "--chart-1": "var(--chart-1-dark)",
+    "--chart-2": "var(--chart-2-dark)",
+    "--chart-3": "var(--chart-3-dark)",
+    "--chart-4": "var(--chart-4-dark)",
+    "--chart-5": "var(--chart-5-dark)",
+    colorScheme: "dark",
+    backgroundColor: "var(--background)",
+    backdropFilter: "none",
+  } as React.CSSProperties,
   brand: {
     "--background": "var(--studio-brand-fill)",
     "--card": "var(--studio-brand-fill)",
@@ -878,8 +936,10 @@ const SIDEBAR_TONE: Record<string, React.CSSProperties> = {
     "--primary-mark": "var(--studio-brand-text)",
     "--primary-strong": "var(--studio-brand-text)",
     "--primary-foreground": "var(--studio-brand-fill)",
+    "--highlight": "var(--studio-brand-text)",
     "--muted": "color-mix(in oklch, var(--studio-brand-text) 14%, transparent)",
-    "--muted-foreground": "color-mix(in oklch, var(--studio-brand-text) 74%, transparent)",
+    // The theme's AA-safe secondary text for the brand fill (theme.ts, brandMuted); the old mix where a theme doesn't set it (the kit's own).
+    "--muted-foreground": "var(--studio-brand-muted, color-mix(in oklch, var(--studio-brand-text) 74%, transparent))",
     "--border": "color-mix(in oklch, var(--studio-brand-text) 18%, transparent)",
     backgroundColor: "var(--background)",
     backdropFilter: "none",
@@ -904,12 +964,15 @@ function SidebarBody({ appName, nav, user, collapsed, collapse }: { appName: str
   const { shell } = React.useContext(ShellContext);
   const parts = shell.sidebar?.parts ?? DEFAULT_PARTS;
   const foot = parts[parts.length - 1] === "user" ? parts.length - 1 : parts.length;
+  // The cut style's open item runs past the column to the page panel, its fillets above and below it:
+  // the scrolling column and list each give it that room (a scroller clips sideways too), padded back so nothing moves.
+  const cut = shell.sidebar?.nav === "cut" && !collapsed;
   const block = (p: SidebarPart, i: number) => {
     const key = typeof p === "string" ? `${p}-${i}` : `${p.type}-${i}`;
     if (p === "brand") return <div key={key} className={cn("px-1.5", collapsed && "flex justify-center px-0")}>{collapsed ? <AppMark appName={appName} /> : <Brand appName={appName} />}</div>;
     if (p === "nav")
       return (
-        <nav key={key} className={cn("flex flex-col gap-0.5", NAV_SCROLL)}>
+        <nav key={key} className={cn("flex flex-col gap-0.5", NAV_SCROLL, cut && "-my-3 -mr-3 py-3 pr-3")}>
           {nav.map((label, j) => (
             <NavLink key={label} label={label} i={j} iconOnly={collapsed} className={collapsed ? "justify-center py-2" : "px-2.5 py-2"} />
           ))}
@@ -972,7 +1035,7 @@ function SidebarBody({ appName, nav, user, collapsed, collapse }: { appName: str
   return (
     <>
       {/* The pages give way first: the other blocks keep their height. */}
-      <div className={cn("flex flex-col gap-4", NAV_COLUMN)}>{parts.slice(0, foot).map(block)}</div>
+      <div className={cn("flex flex-col gap-4", NAV_COLUMN, cut && "-mr-3 pr-3")}>{parts.slice(0, foot).map(block)}</div>
       <div className="min-h-0 flex-1" />
       {collapse}
       <div className="mt-2 flex flex-col gap-3">{parts.slice(foot).map((p, i) => block(p, foot + i))}</div>
@@ -1475,13 +1538,202 @@ function SearchBox({ compact }: { compact?: boolean }) {
 }
 
 /** The top-bar buttons the shell asks for (date range, New, Ask AI, help, theme); `compact`: icon buttons. */
-function TopActions({ compact }: { compact?: boolean }) {
+/**
+ * Live figures as chips in the top bar (shell.status): a pulsing dot for a live count, a small ring for a share of a
+ * goal, a flame for a streak. Wide screens only; the figures are the page's to repeat where they matter.
+ */
+function TopStatus({ compact, always }: { compact?: boolean; always?: boolean }) {
+  const { status } = React.useContext(ShellContext).shell;
+  if (!status?.length) return null;
+  return (
+    // A top bar shows them from xl, where there's room; a custom navigation (wide screens only) always does, wrapping.
+    <span className={cn(always ? "flex min-w-0 flex-wrap items-center gap-1.5" : "hidden shrink-0 items-center gap-1.5 xl:flex", compact && "mr-1")}>
+      {status.map((c, i) => (
+        <span key={i} className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/60 pr-3 pl-1.5 text-xs whitespace-nowrap">
+          {c.kind === "live" ? (
+            <span className="flex items-center gap-1 rounded-full bg-diff-add/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-diff-add uppercase">
+              <span className="size-1.5 animate-pulse rounded-full bg-diff-add motion-reduce:animate-none" />
+              {c.label ?? "Live"}
+            </span>
+          ) : c.kind === "ring" ? (
+            <svg viewBox="0 0 20 20" className="size-5 -rotate-90" aria-hidden="true">
+              <circle cx="10" cy="10" r="7.5" fill="none" strokeWidth="3" className="stroke-muted" />
+              <circle cx="10" cy="10" r="7.5" fill="none" strokeWidth="3" strokeLinecap="round" pathLength={100} strokeDasharray={`${c.pct ?? 0} 100`} className="stroke-foreground" />
+            </svg>
+          ) : c.kind === "streak" ? (
+            <Flame className="ml-1 size-3.5 text-warning-foreground" aria-hidden="true" />
+          ) : (
+            <span className="ml-1.5" />
+          )}
+          <span className="font-semibold text-foreground tabular-nums">{c.value}</span>
+          {/* The change, as an arrow and its figure: whether up is good is the product's to say, so it isn't coloured. */}
+          {c.delta && (
+            <span className="flex items-center font-medium text-muted-foreground tabular-nums">
+              {c.delta.startsWith("+") ? <ArrowUpRight className="size-3.5" aria-hidden="true" /> : <ArrowDownRight className="size-3.5" aria-hidden="true" />}
+              <span className="sr-only">{c.delta.startsWith("+") ? "up " : "down "}</span>
+              {c.delta.replace(/^[+−]\s?/, "")}
+            </span>
+          )}
+          {c.label && c.kind !== "live" && <span className="text-muted-foreground">{c.label}</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The large key figures (as globals.css's data-numbers reads them): the ones the live motion counts up. */
+const KEY_FIGURE = '.font-heading.tabular-nums:is([class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"], [class*="text-5xl"], [class*="text-6xl"], [class*="text-7xl"], [class*="text-[2"], [class*="text-[3"], [class*="text-[4"], [class*="text-[5"], [class*="text-[6"])';
+
+/**
+ * The theme's live motion (data-motion="live" on <html>): each large key figure counts up from zero to its value
+ * the first time it comes into view, once. Only its one number moves: the words, separators, decimals and units stay
+ * as written, the box keeps its final width so nothing beside it shifts, and it always ends on the value as written
+ * (if the page changes the figure meanwhile, the count stops and the page's value stands). Never under reduced
+ * motion, in a page capture (?capture, where a half-counted figure would be saved) or in a headless browser.
+ */
+function LiveFigures() {
+  React.useEffect(() => {
+    const root = document.documentElement;
+    // A page being captured or drawn for Figma shows its figures as they stand, not part-way up.
+    const query = new URLSearchParams(location.search);
+    if (navigator.webdriver || query.has("capture") || query.has("figma")) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const seen = new WeakSet<Element>();
+    const running = new Map<Text, { final: string; written: string; frame: number; settle: number; el: HTMLElement }>();
+    const finish = (node: Text) => {
+      const run = running.get(node);
+      if (!run) return;
+      cancelAnimationFrame(run.frame);
+      clearTimeout(run.settle);
+      if (node.nodeValue === run.written) node.nodeValue = run.final;
+      run.el.style.removeProperty("min-width");
+      running.delete(node);
+    };
+    const count = (el: HTMLElement) => {
+      const node = [...el.childNodes].find((n): n is Text => n.nodeType === Node.TEXT_NODE && /\d/.test(n.nodeValue ?? ""));
+      const final = node?.nodeValue ?? "";
+      const numbers = final.match(/\d[\d,]*(?:\.\d+)?/g);
+      // One number only: a time, a ratio or a range ("12:30", "3/12", "2 of 5") reads wrong part-way.
+      if (!node || numbers?.length !== 1 || (el.textContent ?? "").match(/\d[\d,.]*/g)?.length !== 1) return;
+      const digits = numbers[0];
+      const target = Number(digits.replace(/,/g, ""));
+      if (!Number.isFinite(target) || target === 0) return;
+      const decimals = digits.split(".")[1]?.length ?? 0;
+      const grouped = digits.includes(",");
+      const at = final.indexOf(digits);
+      const show = (v: number) => {
+        const n = grouped ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) : v.toFixed(decimals);
+        return final.slice(0, at) + n + final.slice(at + digits.length);
+      };
+      if (getComputedStyle(el).display !== "inline") el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+      const start = performance.now();
+      const run = { final, written: final, frame: 0, settle: 0, el };
+      running.set(node, run);
+      // Frames stop in a background tab: the figure settles on its value regardless, just after the count would end.
+      run.settle = window.setTimeout(() => finish(node), 1200);
+      const step = (now: number) => {
+        // The page rewrote the figure: its value stands.
+        if (node.nodeValue !== run.written) return finish(node);
+        const t = Math.min(1, (now - start) / 900);
+        const eased = 1 - (1 - t) ** 3;
+        run.written = t < 1 ? show(target * eased) : final;
+        node.nodeValue = run.written;
+        if (t < 1) run.frame = requestAnimationFrame(step);
+        else finish(node);
+      };
+      run.frame = requestAnimationFrame(step);
+    };
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          watch.unobserve(e.target);
+          if (root.getAttribute("data-motion") === "live" && !reduced.matches) count(e.target as HTMLElement);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    // Figures drawn later (another page, a tab, a design that just arrived) are watched as they appear; each counts once.
+    let queued = 0;
+    const scan = () => {
+      queued = 0;
+      if (root.getAttribute("data-motion") !== "live" || reduced.matches) return;
+      for (const el of document.querySelectorAll(KEY_FIGURE)) {
+        if (seen.has(el)) continue;
+        seen.add(el);
+        watch.observe(el);
+      }
+    };
+    const later = () => {
+      if (!queued) queued = requestAnimationFrame(scan);
+    };
+    const changes = new MutationObserver(later);
+    changes.observe(document.body, { childList: true, subtree: true });
+    changes.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
+    scan();
+    return () => {
+      changes.disconnect();
+      watch.disconnect();
+      cancelAnimationFrame(queued);
+      for (const node of [...running.keys()]) finish(node);
+    };
+  }, []);
+  return null;
+}
+
+/**
+ * The foot of the app (shell.hints): keyboard shortcuts and a quiet note, on wide screens where keys are used.
+ * Its height goes to --app-hints on the root (0 while it's hidden), and every column that runs to the foot of the
+ * window stops above it, so it never covers a sidebar's last item or the bottom of a fill page.
+ */
+function ShellHints() {
+  const { hints } = React.useContext(ShellContext).shell;
+  const ref = React.useRef<HTMLElement>(null);
+  const shown = Boolean(hints);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const root = document.documentElement;
+    if (!el) return;
+    const measure = () => root.style.setProperty("--app-hints", `${el.offsetHeight}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--app-hints");
+    };
+  }, [shown]);
+  if (!hints) return null;
+  return (
+    <footer ref={ref} data-slot="app-hints" className="sticky bottom-0 z-20 hidden items-center gap-5 border-t border-border bg-background/85 px-5 py-2 backdrop-blur-md lg:flex">
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        {hints.keys.map((h) => (
+          <li key={h.label} className="flex items-center gap-2">
+            <KbdGroup>
+              {h.keys.map((k) => (
+                <Kbd key={k}>{k}</Kbd>
+              ))}
+            </KbdGroup>
+            <span className="font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">{h.label}</span>
+          </li>
+        ))}
+      </ul>
+      {hints.note && <p className="ml-auto truncate font-mono text-[10px] text-muted-foreground">{hints.note}</p>}
+    </footer>
+  );
+}
+
+function TopActions({ compact, status = compact ? "compact" : "full" }: { compact?: boolean; /** How the live figures show: in a sidebar they wrap, or are left to NavStatus. */ status?: "full" | "compact" | "wrap" | "none" }) {
   const { actions } = React.useContext(ShellContext).shell;
-  if (!actions?.length) return null;
+  const figures = status === "none" ? null : status === "wrap" ? <TopStatus always /> : <TopStatus compact={compact} />;
+  if (!actions?.length) return figures;
   const has = (a: NonNullable<Shell["actions"]>[number]) => actions.includes(a);
   if (compact)
     return (
-      <span className="flex shrink-0 items-center gap-0.5">
+      <span className={cn("flex items-center gap-0.5", status === "wrap" || status === "none" ? "min-w-0 flex-wrap" : "shrink-0")}>
+        {figures}
         {has("range") && <RangeMenu />}
         {has("new") && (
           <NewMenu>
@@ -1509,6 +1761,7 @@ function TopActions({ compact }: { compact?: boolean }) {
     );
   return (
     <span className="flex shrink-0 items-center gap-1">
+      <TopStatus />
       {has("range") && (
         <DateRangePicker defaultLabel="Last 30 days" comparable className="mr-1 w-auto shrink-0 text-xs whitespace-nowrap" />
       )}
@@ -1565,13 +1818,14 @@ function TopUser({ user }: { user: string }) {
  * Shown once the shell has something for it. `noSearch`: the layout has its
  * own search elsewhere (the dual layout's panel).
  */
-function SearchBar({ user, noSearch }: { user: string; noSearch?: boolean }) {
+function SearchBar({ user, noSearch, noWorkspace }: { user: string; noSearch?: boolean; /** The workspace switcher lives in a custom navigation's column (NavWorkspace). */ noWorkspace?: boolean }) {
   const { search, workspace, actions } = React.useContext(ShellContext).shell;
   const openSettings = useOpenSettings();
-  if (!(search && !noSearch) && !workspace && !actions?.length) return null;
+  // A custom navigation asked for the bar: it shows whatever the shell holds, since the user and notifications live in it.
+  if (!noWorkspace && !(search && !noSearch) && !workspace && !actions?.length) return null;
   return (
     <header data-bar="" className="hidden h-16 items-center gap-3 border-b border-border px-8 lg:flex">
-      <WorkspaceSwitcher />
+      {!noWorkspace && <WorkspaceSwitcher />}
       {!noSearch && <SearchBox />}
       <span className="ml-auto flex shrink-0 items-center gap-1">
         <TopActions />
@@ -1687,6 +1941,80 @@ function MobileTabs({ nav }: { nav: string[] }) {
         );
       })}
     </nav>
+  );
+}
+
+/** A phone app's round icon buttons (its top row, its search beside a floating tab bar). */
+const PHONE_ROUND = "size-10 rounded-full border border-border bg-card/80 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_12px_-6px_rgb(0_0_0/0.12)] backdrop-blur";
+
+/** A phone app's top row: the signed-in user (their menu) on the left; search, when the app has it, and the bell on the right. */
+function PhoneTop({ user }: { user: string }) {
+  const { search } = React.useContext(ShellContext).shell;
+  return (
+    <header data-slot="app-nav" data-phone-top="" className="sticky top-0 z-30 flex h-16 items-center gap-2 bg-background/70 px-4 backdrop-blur-md">
+      <UserChip compact user={user} />
+      <span className="ml-auto flex items-center gap-2">
+        {search && (
+          <Button size="icon" variant="ghost" aria-label={search} onClick={openCommandPalette} className={PHONE_ROUND}>
+            <Search />
+          </Button>
+        )}
+        <NotificationBell side="bottom" className={PHONE_ROUND} />
+      </span>
+    </header>
+  );
+}
+
+/**
+ * A phone app's tabs: the first five pages, each an icon over its name. Floating (the default): a capsule above the
+ * foot of the screen, the open tab's icon on a tint of the brand, and the search as a round button of its own
+ * beside it when the app has search; "bar": a bar across the foot. Either stays in view while the page scrolls.
+ */
+function PhoneTabs({ nav }: { nav: string[] }) {
+  const { shell } = React.useContext(ShellContext);
+  const { link, isCurrent } = useLinks();
+  const bar = shell.tabbar === "bar";
+  const tabs = nav.slice(0, 5).map((label, i) => {
+    const Icon = NAV_ICONS[iconName(label, i)];
+    const on = isCurrent(i);
+    return (
+      <a
+        key={label}
+        {...link(i)}
+        className={cn(
+          "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-[11px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          on ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full transition-colors", on && "bg-primary/15 text-primary-ink")}>
+          <Icon className="size-5 shrink-0" />
+          {!on && <NavDot label={label} />}
+        </span>
+        <span className="max-w-full truncate">{label}</span>
+      </a>
+    );
+  });
+  if (bar)
+    return (
+      <nav data-slot="app-nav" aria-label="Pages" className="sticky bottom-0 z-30 flex border-t border-border bg-card/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+        {tabs}
+      </nav>
+    );
+  return (
+    <div className="pointer-events-none sticky bottom-0 z-30 flex items-center gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <nav
+        data-slot="app-nav"
+        aria-label="Pages"
+        className="pointer-events-auto flex min-w-0 flex-1 rounded-[1.75rem] border border-border bg-card/90 p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_12px_32px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl"
+      >
+        {tabs}
+      </nav>
+      {shell.search && (
+        <Button size="icon" variant="ghost" aria-label={shell.search} onClick={openCommandPalette} className={cn(PHONE_ROUND, "pointer-events-auto size-14 shrink-0 [&_svg]:size-5")}>
+          <Search />
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -1930,7 +2258,7 @@ function SidePanel({ user, header, children }: { user?: string; header?: React.R
   const { aside } = context;
   const page = React.useMemo(() => ({ ...context, aside: undefined }), [context]);
   return (
-    <div className="flex min-h-dvh flex-col xl:flex-row">
+    <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col xl:flex-row">
       <div className="min-w-0 flex-1">
         {header}
         <ShellContext.Provider value={page}>
@@ -1938,7 +2266,7 @@ function SidePanel({ user, header, children }: { user?: string; header?: React.R
         </ShellContext.Provider>
       </div>
       {aside && (
-        <aside aria-label="Side panel" className={cn("flex flex-col border-t border-border bg-card px-5 py-6 xl:sticky xl:top-0 xl:h-dvh xl:w-[340px] xl:shrink-0 xl:overflow-y-auto xl:border-t-0 xl:border-l", SECTION_GAP)}>
+        <aside aria-label="Side panel" className={cn("flex flex-col border-t border-border bg-card px-5 py-6 xl:sticky xl:top-0 xl:h-[calc(100dvh-var(--app-hints,0px))] xl:w-[340px] xl:shrink-0 xl:overflow-y-auto xl:border-t-0 xl:border-l", SECTION_GAP)}>
           <div className="flex items-center justify-end gap-1">
             <RangeMenu />
             <NotificationBell />
@@ -1955,7 +2283,7 @@ function SidePanel({ user, header, children }: { user?: string; header?: React.R
 const SECTION_GAP = "gap-[var(--studio-gap,calc(var(--spacing)*6))]";
 
 function Content({ children, className }: { children: React.ReactNode; className?: string }) {
-  const { aside, list, frame, mobileTabs } = React.useContext(ShellContext);
+  const { aside, list, frame, mobileTabs, phone } = React.useContext(ShellContext);
   // Room for the bottom tabs on phones.
   const bottom = mobileTabs ? "max-lg:pb-24" : undefined;
   // A fill page runs to the bottom of the window; what sits above it differs by layout, so its top is measured.
@@ -1968,11 +2296,27 @@ function Content({ children, className }: { children: React.ReactNode; className
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [frame]);
+  // A phone app: one column at every width (its own is phone-wide), the page's header, any list, the rest and any
+  // side sections in the order they're read. The frames' side columns switch on the window's width, which here
+  // is not the page's.
+  if (phone) {
+    const [header, ...rest] = React.Children.toArray(children);
+    return (
+      <div data-slot="page-content" className={cn("flex w-full flex-col px-4 pt-2 pb-8", SECTION_GAP, className)}>
+        <Sections>
+          {header}
+          {list}
+          {rest}
+          {aside}
+        </Sections>
+      </div>
+    );
+  }
   if (frame === "fill") {
     // The header, then one tool stretched to the foot of the window.
     const [header, ...rest] = React.Children.toArray(children);
     return (
-      <div ref={fillRef} data-slot="page-content" className={cn(bottom, "flex h-[calc(100dvh-var(--fill-top,0px))] w-full flex-col overflow-y-auto px-4 py-4 sm:px-6", SECTION_GAP, className)}>
+      <div ref={fillRef} data-slot="page-content" className={cn(bottom, "flex h-[calc(100dvh-var(--fill-top,0px)-var(--app-hints,0px))] w-full flex-col overflow-y-auto px-4 py-4 sm:px-6", SECTION_GAP, className)}>
         <Sections>{header}</Sections>
         <Sections fill>{rest}</Sections>
       </div>
@@ -1983,7 +2327,7 @@ function Content({ children, className }: { children: React.ReactNode; className
     // and the side sections one docked panel (under the board on smaller screens).
     const [header, ...rest] = React.Children.toArray(children);
     return (
-      <div ref={fillRef} data-slot="page-content" className={cn(bottom, "flex w-full flex-col xl:h-[calc(100dvh-var(--fill-top,0px))] xl:flex-row", className)}>
+      <div ref={fillRef} data-slot="page-content" className={cn(bottom, "flex w-full flex-col xl:h-[calc(100dvh-var(--fill-top,0px)-var(--app-hints,0px))] xl:flex-row", className)}>
         <div className="flex min-h-[72dvh] min-w-0 flex-1 flex-col xl:min-h-0">
           <div className="border-b border-border px-4 py-3 sm:px-6">
             <Sections>{header}</Sections>
@@ -2000,6 +2344,35 @@ function Content({ children, className }: { children: React.ReactNode; className
             </Sections>
           </aside>
         )}
+      </div>
+    );
+  }
+  if (frame === "stage") {
+    // The page is one drawn scene: the header a slim row, then the scene on the page's own ground to the foot of the window,
+    // and the side sections floating beside it as separate panels (under the scene on smaller screens). Nothing lies over the
+    // picture, so no place or figure on it is ever covered.
+    const [header, ...rest] = React.Children.toArray(children);
+    return (
+      <div ref={fillRef} data-slot="page-content" data-stage="" className={cn(bottom, "flex w-full flex-col xl:h-[calc(100dvh-var(--fill-top,0px)-var(--app-hints,0px))]", className)}>
+        <div className="border-b border-border px-4 py-3 sm:px-6">
+          <Sections>{header}</Sections>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col xl:flex-row" style={{ background: "radial-gradient(70% 80% at 36% 46%, color-mix(in oklch, var(--highlight, var(--primary)) 9%, transparent), transparent)" }}>
+          <div className="flex min-w-0 flex-1 flex-col px-4 pt-3 pb-4 sm:px-6 xl:min-h-0 xl:overflow-y-auto">
+            <Sections fill>{rest}</Sections>
+          </div>
+          {(aside || list) && (
+            <aside
+              aria-label="Side panel"
+              className="flex flex-col gap-3 px-4 pb-4 sm:px-6 xl:w-[392px] xl:shrink-0 xl:overflow-y-auto xl:py-4 xl:pr-4 xl:pl-0 [&>*>[data-slot=card]]:bg-card/85 [&>*>[data-slot=card]]:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_28px_-16px_rgb(0_0_0/0.18)] [&>*>[data-slot=card]]:backdrop-blur-md [&>*>*>[data-slot=card]]:bg-card/85 [&>*>*>[data-slot=card]]:shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_28px_-16px_rgb(0_0_0/0.18)] [&>*>*>[data-slot=card]]:backdrop-blur-md"
+            >
+              <Sections>
+                {list}
+                {aside}
+              </Sections>
+            </aside>
+          )}
+        </div>
       </div>
     );
   }
@@ -2063,7 +2436,7 @@ function Content({ children, className }: { children: React.ReactNode; className
   return (
     <div data-slot="page-content" className={cn(bottom, "mx-auto grid w-full max-w-[1480px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8", cols, SECTION_GAP, className)}>
       {list && (
-        <div data-slot="list-column" className={cn("flex min-w-0 flex-col lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem)] lg:min-h-[480px]", SECTION_GAP)}>
+        <div data-slot="list-column" className={cn("flex min-w-0 flex-col lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem-var(--app-hints,0px))] lg:min-h-[480px]", SECTION_GAP)}>
           <Sections fill>{list}</Sections>
         </div>
       )}
@@ -2092,11 +2465,14 @@ function AppFrame({
   links,
   onPage,
   tabsFrom,
+  customNav,
   children,
 }: {
   appName: string;
   nav: string[];
   layout?: AppLayout | string;
+  /** A navigation designed from scratch, in place of the layout's on wide screens. */
+  customNav?: CustomNavFrame;
   /** The signed-in user shown in the shell. */
   user?: string;
   shell?: Shell;
@@ -2116,8 +2492,9 @@ function AppFrame({
   tabsFrom?: "header" | "list";
   children: React.ReactNode;
 }) {
-  const mobileTabs = layout !== "dock" && layout !== "sidedock" && frame !== "focus" && frame !== "split";
-  const context = React.useMemo(() => ({ shell: shell ?? {}, aside, list, frame, current, links, onPage, mobileTabs }), [shell, aside, list, frame, current, links, onPage, mobileTabs]);
+  const phone = layout === "phone";
+  const mobileTabs = !phone && layout !== "dock" && layout !== "sidedock" && frame !== "focus" && frame !== "split";
+  const context = React.useMemo(() => ({ shell: shell ?? {}, aside, list, frame, current, links, onPage, mobileTabs, phone }), [shell, aside, list, frame, current, links, onPage, mobileTabs, phone]);
   // The open header tab, unless the Studio holds it above.
   const above = React.useContext(PageTabsContext);
   // Until a tab is picked, a route opened at #tab-k (a nested sidebar's link) starts on that tab.
@@ -2158,12 +2535,14 @@ function AppFrame({
       <TooltipProvider delayDuration={300}>
         <AppActions nav={nav} appName={appName} links={links} onPage={onPage}>
           <SkipLink />
-          <AppLayoutFrame appName={appName} nav={nav} layout={layout} user={user}>
+          <AppLayoutFrame appName={appName} nav={nav} layout={layout} user={user} customNav={customNav}>
             {children}
           </AppLayoutFrame>
+          <ShellHints />
           <AppCommands nav={nav} found={found} />
           <LeaveGuard />
           <IconTips />
+          <LiveFigures />
         </AppActions>
       </TooltipProvider>
     </ShellContext.Provider>
@@ -2397,7 +2776,7 @@ function IconTips() {
 /** No navigation: the brand, then one narrow column centred on the page (sign-in, verification, a checkout, an onboarding step). */
 function FocusFrame({ appName, children }: { appName: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-muted/30">
+    <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col bg-muted/30">
       <header className="flex items-center justify-between px-6 py-5">
         <Brand appName={appName} />
         <a href="#" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -2428,12 +2807,17 @@ function SplitFrame({ appName, children }: { appName: string; children: React.Re
     "--muted": "#16161e",
     "--muted-foreground": "#8a8a99",
     "--border": "#1f1f2a",
+    // Brand text and data marks as they read on dark (a light theme's deep brand ink was about 2:1 here), like the
+    // inverse sidebar's; where a theme doesn't set them (the kit's own), they stay as they are.
+    "--primary-ink": "var(--studio-ink-dark, var(--primary))",
+    "--primary-mark": "var(--studio-ink-dark, var(--primary))",
+    "--highlight": "var(--studio-mark-dark, var(--primary))",
     colorScheme: "dark",
     backgroundImage:
       "radial-gradient(at 15% 0%, color-mix(in oklch, var(--primary) 50%, transparent), transparent 55%), radial-gradient(at 100% 100%, color-mix(in oklch, var(--primary) 35%, transparent), transparent 50%)",
   } as React.CSSProperties;
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
       <aside className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-background p-10 text-foreground lg:flex" style={panel}>
         <Brand appName={appName} />
         <div className={cn("flex flex-col", SECTION_GAP)}>
@@ -2441,7 +2825,7 @@ function SplitFrame({ appName, children }: { appName: string; children: React.Re
         </div>
         <p className="text-xs text-muted-foreground">© {appName}</p>
       </aside>
-      <main id="main" tabIndex={-1} data-slot="page-content" className="outline-none flex min-h-dvh w-full flex-col lg:w-1/2">
+      <main id="main" tabIndex={-1} data-slot="page-content" className="outline-none flex min-h-[calc(100dvh-var(--app-hints,0px))] w-full flex-col lg:w-1/2">
         <header className="flex items-center px-6 py-5 lg:hidden">
           <Brand appName={appName} />
         </header>
@@ -2461,17 +2845,419 @@ function SplitFrame({ appName, children }: { appName: string; children: React.Re
  * focus and split frames stand alone. All of it sits in the app frame, which
  * a framed theme (data-frame) turns into a rounded sheet on an outer page.
  */
-function AppLayoutFrame(props: { appName: string; nav: string[]; layout: AppLayout | string; user: string; children: React.ReactNode }) {
-  const { mobileTabs, frame, shell } = React.useContext(ShellContext);
+// --- A navigation designed from scratch ---------------------------------------------
+/*
+  A custom navigation (Studio: custom.ts) is its own design around these
+  parts, which fill in what changes: NavItems draws its one NavItem for every
+  page, with aria-current and data-active on the open one (style it with
+  data-[active]: classes), and the item parts read that page's icon, name and
+  count. On phones the kit's header, menu and tabs stay.
+*/
+/** `placement`: a part placed in a bar across the top takes its compact form (a list would spill out of the bar). */
+const CustomNavContext = React.createContext<{ appName: string; nav: string[]; user: string; placement: "side" | "top" }>({ appName: "", nav: [], user: "", placement: "side" });
+const NavItemContext = React.createContext<{ label: string; i: number; active: boolean; compact?: boolean } | null>(null);
+
+/**
+ * A top bar's links don't fit: each but the open one shows its icon alone (its name on hover and to screen
+ * readers), so they never run into the parts beside them. It goes back once the bar is wider than when it switched,
+ * and is measured afresh when the links themselves change (a page added, renamed or removed at the same width).
+ */
+function useCompactBar(on: boolean, links: string) {
+  const ref = React.useRef<HTMLElement>(null);
+  const [compact, setCompact] = React.useState(false);
+  const at = React.useRef(0);
+  React.useEffect(() => {
+    const nav = ref.current;
+    const bar = nav?.closest("header") ?? nav?.parentElement;
+    if (!on || !nav || !bar) return;
+    const check = () => {
+      const crowded = nav.scrollWidth > nav.clientWidth + 1 || bar.scrollWidth > bar.clientWidth + 1;
+      setCompact((was) => {
+        if (!was && crowded) {
+          at.current = bar.clientWidth;
+          return true;
+        }
+        return was && bar.clientWidth <= at.current + 8;
+      });
+    };
+    // From the full links each time: compact ones can't say whether the full ones would fit now.
+    at.current = 0;
+    setCompact(false);
+    const first = requestAnimationFrame(check);
+    const ro = new ResizeObserver(check);
+    ro.observe(bar);
+    return () => {
+      cancelAnimationFrame(first);
+      ro.disconnect();
+    };
+  }, [on, links]);
+  return [ref, on && compact] as const;
+}
+
+/** Every page's link, each drawn from the one NavItem inside. */
+function NavItems({ className, children, "aria-label": label = "Main" }: { className?: string; children: React.ReactNode; "aria-label"?: string }) {
+  const { nav, placement } = React.useContext(CustomNavContext);
+  const { isCurrent } = useLinks();
+  const [ref, compact] = useCompactBar(placement === "top", nav.join("\n"));
+  return (
+    <nav
+      ref={ref}
+      aria-label={label}
+      data-compact={compact ? "" : undefined}
+      // Compact: a link with an icon keeps the icon; the open page keeps its name too.
+      className={cn(className, compact && "[&_a:not([data-active]):has(svg)_[data-nav-label]]:sr-only")}
+    >
+      {nav.map((name, i) => (
+        <NavItemContext.Provider key={name} value={{ label: name, i, active: isCurrent(i), compact }}>
+          {children}
+        </NavItemContext.Provider>
+      ))}
+    </nav>
+  );
+}
+
+/** One page's link: the open page carries aria-current="page" and data-active. */
+function NavItem({ className, children }: { className?: string; children: React.ReactNode }) {
+  const item = React.useContext(NavItemContext);
+  const { link } = useLinks();
+  if (!item) return null;
+  return (
+    <a {...link(item.i)} data-active={item.active ? "" : undefined} title={item.compact && !item.active ? item.label : undefined} className={className}>
+      {children}
+    </a>
+  );
+}
+
+function NavItemIcon({ className }: { className?: string }) {
+  const item = React.useContext(NavItemContext);
+  if (!item) return null;
+  const Icon = NAV_ICONS[iconName(item.label, item.i)];
+  return <Icon aria-hidden="true" className={cn("size-4 shrink-0", className)} />;
+}
+
+function NavItemLabel({ className }: { className?: string }) {
+  const item = React.useContext(NavItemContext);
+  return item ? (
+    <span data-nav-label="" className={cn("min-w-0 break-words", className)}>
+      {item.label}
+    </span>
+  ) : null;
+}
+
+/** The page's count (Studio's badges), or nothing when it has none. */
+function NavItemCount({ className }: { className?: string }) {
+  const item = React.useContext(NavItemContext);
+  const count = React.useContext(ShellContext).shell.badges?.[item?.label ?? ""];
+  if (!item || !count) return null;
+  return (
+    <span className={className}>
+      {count}
+      <span className="sr-only"> waiting</span>
+    </span>
+  );
+}
+
+/** The app's logo, or its mark. */
+function NavLogo({ size = "md", className }: { size?: "sm" | "md" | "lg"; className?: string }) {
+  const { appName } = React.useContext(CustomNavContext);
+  const logos = React.useContext(LogoContext);
+  // A full logo and no symbol (an imported app's own logo): the logo itself, which already holds the name.
+  if (wideLogo(logos)) {
+    return (
+      <span className={cn("inline-flex min-w-0 shrink items-center", className)}>
+        <LogoImage light={logos!.logo} dark={logos!.logoDark} alt={appName} className={cn("w-auto max-w-44 object-contain object-left", size === "sm" ? "h-6" : size === "lg" ? "h-9" : "h-7")} />
+      </span>
+    );
+  }
+  return (
+    <span className={cn("inline-flex shrink-0", size === "lg" && "[&>*]:size-9", className)}>
+      <AppMark appName={appName} small={size === "sm"} named={false} />
+    </span>
+  );
+}
+
+/** The product's logo is a full one with no symbol of its own: NavLogo draws it, name and all. */
+const wideLogo = (logos: LogoSet | undefined) => Boolean((logos?.logo || logos?.logoDark) && !(logos?.mark || logos?.markDark));
+
+function NavAppName({ className }: { className?: string }) {
+  const { appName } = React.useContext(CustomNavContext);
+  // The full logo beside it already says the name.
+  if (wideLogo(React.useContext(LogoContext))) return null;
+  return <span className={className}>{appName}</span>;
+}
+
+/** The signed-in user and their menu: with name and role, or the avatar alone. */
+function NavUser({ variant = "full", className }: { variant?: "full" | "compact"; className?: string }) {
+  const { user } = React.useContext(CustomNavContext);
+  return (
+    <div className={cn("min-w-0", className)}>
+      <UserChip user={user} compact={variant === "compact"} />
+    </div>
+  );
+}
+
+/** The search field that opens the command menu: the full field (a custom navigation shows on wide screens only). */
+function NavSearch({ className }: { className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <SearchBox />
+    </div>
+  );
+}
+
+/** Whether a custom navigation's design has its own NavStatus (custom-block.tsx): NavActions then leaves the figures to it. */
+const NavStatusShown = React.createContext(false);
+
+/** The top bar's buttons the product has (new, ask AI, notifications, the range, help). */
+function NavActions({ className }: { className?: string }) {
+  const { placement } = React.useContext(CustomNavContext);
+  const statusShown = React.useContext(NavStatusShown);
+  if (placement === "top") {
+    return (
+      <div className={cn("flex items-center", className)}>
+        <TopActions compact />
+      </div>
+    );
+  }
+  // In a sidebar the top bar's row would run past the column: everything wraps in it, and the live figures show
+  // here only when the design has no NavStatus for them (twice would repeat them).
+  return (
+    <div className={cn("flex min-w-0 flex-wrap items-center", className)}>
+      <TopActions compact status={statusShown ? "none" : "wrap"} />
+    </div>
+  );
+}
+
+/** The workspace switcher (the shell's workspace and its others), when the app has one. */
+function NavWorkspace({ className }: { className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <WorkspaceSwitcher place="sidebar" />
+    </div>
+  );
+}
+
+/** The shell's groups of extra links (Favorites, Projects…), when it has any: in a top bar, a menu per group. */
+function NavGroups({ className }: { className?: string }) {
+  const { placement } = React.useContext(CustomNavContext);
+  const { groups } = React.useContext(ShellContext).shell;
+  if (placement !== "top") {
+    return (
+      <div className={cn("min-w-0", className)}>
+        <SidebarGroups />
+      </div>
+    );
+  }
+  if (!groups?.length) return null;
+  return (
+    <div className={cn("flex min-w-0 shrink-0 items-center gap-1", className)}>
+      {groups.map((g) => (
+        <DropdownMenu key={g.title}>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" className="gap-1 text-muted-foreground hover:text-foreground">
+              {g.title}
+              <ChevronDown className="size-3.5" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-52">
+            {g.items.map((item, i) => (
+              <DropdownMenuItem key={item}>
+                <span className={cn("size-2 shrink-0 rounded-full", GROUP_DOTS[i % GROUP_DOTS.length])} aria-hidden="true" />
+                <span className="truncate">{item}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ))}
+    </div>
+  );
+}
+
+/** The shell's quiet links (Activity history, Settings, Help), when the sidebar's plan has any: rows in a column, a row of links in a bar. */
+function NavLinks({ className }: { className?: string }) {
+  const { placement } = React.useContext(CustomNavContext);
+  const parts = React.useContext(ShellContext).shell.sidebar?.parts ?? [];
+  const items = parts.flatMap((p) => (typeof p === "object" && p.type === "links" ? p.items : []));
+  if (!items.length) return null;
+  if (placement === "top") {
+    return (
+      <p className={cn("flex min-w-0 shrink-0 items-center gap-3 text-xs text-muted-foreground", className)}>
+        {items.map((it) => (
+          <a key={it} href="#" className="whitespace-nowrap transition-colors hover:text-foreground">
+            {it}
+          </a>
+        ))}
+      </p>
+    );
+  }
+  return (
+    <ul className={cn("flex min-w-0 flex-col gap-0.5", className)}>
+      {items.map((it, i) => {
+        const Icon = NAV_ICONS[iconName(it, i)];
+        return (
+          <li key={it}>
+            <a href="#" className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{it}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** The shell's teammates, when it has any: in a top bar, their faces overlapped, opening the list. */
+function NavTeam({ className }: { className?: string }) {
+  const { placement } = React.useContext(CustomNavContext);
+  const { team } = React.useContext(ShellContext).shell;
+  if (placement !== "top") {
+    return (
+      <div className={cn("min-w-0", className)}>
+        <SidebarTeam />
+      </div>
+    );
+  }
+  if (!team?.length) return null;
+  const shown = team.slice(0, 3);
+  const more = team.length - shown.length;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Team: ${team.map((m) => m.name).join(", ")}`}
+          className={cn("flex shrink-0 items-center rounded-full p-0.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring", className)}
+        >
+          <span className="flex -space-x-2">
+            {shown.map((m) => (
+              <Avatar key={m.name} name={m.name} size="sm" className="ring-2 ring-background" />
+            ))}
+          </span>
+          {more > 0 && <span className="ml-1.5 pr-1.5 font-mono text-xs text-muted-foreground">+{more}</span>}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-60 p-2">
+        <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">Team</p>
+        <ul className="flex flex-col gap-2 pb-1">
+          {team.map((m) => (
+            <li key={m.name} className="flex items-center gap-2.5 px-2">
+              <Avatar name={m.name} size="sm" />
+              <div className="min-w-0">
+                <p className="truncate text-[13px] text-foreground">{m.name}</p>
+                {m.role && <p className="truncate text-[11px] text-muted-foreground">{m.role}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The shell's promo card (upgrade, invite, tip), when it has one: in a top bar, a chip that opens the card. */
+function NavPromo({ className }: { className?: string }) {
+  const { placement } = React.useContext(CustomNavContext);
+  const { promo } = React.useContext(ShellContext).shell;
+  const quick = useQuickAction();
+  if (placement !== "top") {
+    return (
+      <div className={cn("min-w-0", className)}>
+        <SidebarPromo />
+      </div>
+    );
+  }
+  if (!promo) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button size="sm" variant="ghost" className={cn("max-w-48 shrink-0 gap-1.5", className)}>
+          <Zap className="text-primary-ink" aria-hidden="true" />
+          <span className="truncate">{promo.title}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-4">
+        <p className="text-sm font-semibold text-foreground">{promo.title}</p>
+        {promo.text && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{promo.text}</p>}
+        {promo.action && (
+          <Button size="sm" className="mt-3 w-full" onClick={() => quick(promo.action!)}>
+            {promo.action}
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** The shell's live figures as chips (a pulsing count, a ring, a streak), when it has any. */
+function NavStatus({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex min-w-0 items-center", className)}>
+      <TopStatus always />
+    </div>
+  );
+}
+
+/** What AppFrame takes for a custom navigation: where it sits, and the design (the app's AppNav in a download). */
+type CustomNavFrame = { placement: "side" | "top"; width?: "rail" | "narrow" | "regular" | "wide"; /** A side column with the kit's top bar above the page. */ bar?: boolean; content: React.ReactNode };
+const CUSTOM_NAV_WIDTH = { rail: "w-20", narrow: "w-56", regular: "w-64", wide: "w-72" } as const;
+
+/** The page in a custom navigation: on wide screens the design, on phones the kit's header and tabs. */
+function CustomNavLayout({ appName, nav, user, customNav, children }: { appName: string; nav: string[]; user: string; customNav: CustomNavFrame; children: React.ReactNode }) {
+  const placement = customNav.placement;
+  const value = React.useMemo(() => ({ appName, nav, user, placement }), [appName, nav, user, placement]);
+  // A column the design's root grows to fill: the full height of a side navigation, the bar's own height on top
+  // (through a display:contents wrapper too, as the Studio preview has). grow, not flex-1: a basis of 0 would
+  // override the design's own height (a bar's h-16).
+  const content = (
+    <CustomNavContext.Provider value={value}>
+      <div className="flex min-h-0 grow flex-col [&>*]:grow [&>.contents>*]:grow">{customNav.content}</div>
+    </CustomNavContext.Provider>
+  );
+  if (customNav.placement === "top") {
+    return (
+      <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
+        <header data-slot="app-nav" data-custom-nav="" className="sticky top-0 z-30 hidden lg:block">
+          {content}
+        </header>
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+          <MobileHeader appName={appName} nav={nav} user={user} />
+          <Content>{children}</Content>
+        </main>
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+      <aside
+        data-slot="app-nav"
+        data-custom-nav=""
+        className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] shrink-0 flex-col overflow-y-auto lg:flex", CUSTOM_NAV_WIDTH[customNav.width ?? "regular"])}
+      >
+        {content}
+      </aside>
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+        <MobileHeader appName={appName} nav={nav} user={user} />
+        {/* The kit's own bar, when the design asked for one: its search, buttons, notifications and user. */}
+        {customNav.bar && <SearchBar user={user} noWorkspace />}
+        <Content>{children}</Content>
+      </main>
+    </div>
+  );
+}
+
+function AppLayoutFrame(props: { appName: string; nav: string[]; layout: AppLayout | string; user: string; customNav?: CustomNavFrame; children: React.ReactNode }) {
+  const { mobileTabs, frame, shell, phone } = React.useContext(ShellContext);
   return (
     <div data-slot="app-frame" data-page={frame === "board" ? "board" : undefined} data-topbar={shell.topbar && shell.topbar !== "line" ? shell.topbar : undefined} data-sidebar-edge={shell.sidebar?.edge && shell.sidebar.edge !== "line" ? shell.sidebar.edge : undefined}>
-      {frame === "focus" ? (
+      {/* A phone app keeps its own column for every page: a focus page drops its bars there, a split page stacks. */}
+      {frame === "focus" && !phone ? (
         <FocusFrame appName={props.appName}>{props.children}</FocusFrame>
-      ) : frame === "split" ? (
+      ) : frame === "split" && !phone ? (
         <SplitFrame appName={props.appName}>{props.children}</SplitFrame>
       ) : (
         <>
-          <LayoutBody {...props} />
+          {props.customNav ? <CustomNavLayout {...props} customNav={props.customNav} /> : <LayoutBody {...props} />}
           {mobileTabs && <MobileTabs nav={props.nav} />}
         </>
       )}
@@ -2492,7 +3278,7 @@ function LayoutBody({
   user: string;
   children: React.ReactNode;
 }) {
-  const { shell, aside } = React.useContext(ShellContext);
+  const { shell, aside, frame } = React.useContext(ShellContext);
   const { current, link, isCurrent } = useLinks();
   // The sidebar and inset layouts fold to icons, and take the product's sidebar tone.
   const [collapsed, setCollapsed] = React.useState(false);
@@ -2508,6 +3294,8 @@ function LayoutBody({
             ? "bg-background text-foreground"
             : undefined;
   const sideStyle = SIDEBAR_TONE[tone];
+  // The cut nav style (globals.css): the open page's item joins the inset layout's page panel.
+  const cut = shell.sidebar?.nav === "cut" && !collapsed;
   const collapse = (
     <button
       type="button"
@@ -2524,11 +3312,13 @@ function LayoutBody({
     // Sidebar on a tinted canvas; the page sits in a raised, rounded panel.
     case "inset":
       return (
-        <div className="flex min-h-dvh bg-muted/40">
+        // The cut style reads by the page panel against what's around it: on the default sidebar tone, the card colour (globals.css).
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] bg-muted/40" style={CUT_VARS} data-cut-canvas={cut && tone === "card" ? "" : undefined}>
           <aside
             data-slot="app-nav"
             data-sidebar=""
-            className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col py-5 lg:flex", collapsed ? "w-16 px-2" : cn(SIDEBAR_WIDTH[shell.sidebar?.width ?? "regular"], "px-3"), sideTone)}
+            data-cut-host={cut ? "" : undefined}
+            className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] shrink-0 flex-col py-5 lg:flex", collapsed ? "w-16 px-2" : cn(SIDEBAR_WIDTH[shell.sidebar?.width ?? "regular"], "px-3"), sideTone)}
             style={sideStyle}
             data-surface={tone === "inverse" ? "dark" : undefined}
           >
@@ -2548,10 +3338,10 @@ function LayoutBody({
     // A slim rail, icon above label, with a top bar for the signed-in user.
     case "rail":
       return (
-        <div className="flex min-h-dvh">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
           <aside
             data-slot="app-nav"
-            className={cn("sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-3 lg:flex", NAV_COLUMN)}
+            className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-[72px] shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-3 lg:flex", NAV_COLUMN)}
           >
             <AppMark appName={appName} />
             <nav className={cn("mt-3 flex w-full flex-1 flex-col gap-1 px-1.5", NAV_SCROLL)}>
@@ -2598,8 +3388,8 @@ function LayoutBody({
     // Workspace rail plus a labelled panel (Discord / Slack).
     case "dual":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className="sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-card lg:flex">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className="sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] shrink-0 border-r border-border bg-card lg:flex">
             <WorkspaceRail appName={appName} />
             <div className={cn("flex w-52 flex-col px-3 py-4", NAV_COLUMN)}>
               <p className="px-2 font-heading text-[15px] font-semibold tracking-tight text-foreground">{appName}</p>
@@ -2625,7 +3415,7 @@ function LayoutBody({
 
     case "topbar":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <header data-slot="app-nav" data-bar="" className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur">
             <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 pr-4 pl-2 sm:px-6 md:gap-6 lg:px-8">
               <MobileMenu appName={appName} nav={nav} user={user} className="md:hidden" />
@@ -2654,7 +3444,7 @@ function LayoutBody({
     // App header with search, and the pages as an underlined tab row.
     case "tabs":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <header data-slot="app-nav" data-bar="" className="sticky top-0 z-30 border-b border-border bg-card/90 backdrop-blur">
             <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
               <Brand appName={appName} />
@@ -2702,7 +3492,7 @@ function LayoutBody({
     // A centered pill that floats over the page.
     case "floating":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <div className="sticky top-0 z-30 flex justify-center px-3 pt-3">
             <header
               data-slot="app-nav"
@@ -2726,10 +3516,28 @@ function LayoutBody({
         </div>
       );
 
+    // A phone app: the app as phone screens at every width, one phone-wide column (centred on a wider screen) with
+    // the user and round buttons at its top and the tabs at its foot. A page under a tab (a record, a form) has its
+    // header's back button instead of the top row (globals.css); a focus page (onboarding, a wizard step) has neither bar.
+    case "phone": {
+      const focus = frame === "focus";
+      return (
+        <div data-phone="" className="min-h-[calc(100dvh-var(--app-hints,0px))] sm:bg-muted/50">
+          <div data-slot="page-panel" className="relative mx-auto flex min-h-[calc(100dvh-var(--app-hints,0px))] w-full max-w-[480px] flex-col bg-background sm:border-x sm:border-border/70">
+            {!focus && <PhoneTop user={user} />}
+            <main id="main" tabIndex={-1} className={cn("min-w-0 flex-1 outline-none", focus && "pt-3")}>
+              <Content>{children}</Content>
+            </main>
+            {!focus && <PhoneTabs nav={nav} />}
+          </div>
+        </div>
+      );
+    }
+
     // A bottom dock: a floating bar on desktop, a tab bar on phones.
     case "dock":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <header className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-8">
             <Brand appName={appName} />
             <span className="ml-auto flex items-center gap-1">
@@ -2751,8 +3559,8 @@ function LayoutBody({
     // Soft sidebar on desktop plus the floating dock; phones get the dock only.
     case "sidedock":
       return (
-        <div className="flex min-h-dvh">
-          <aside className={cn("sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-border/60 bg-card/60 px-3 py-6 backdrop-blur lg:flex", NAV_COLUMN)}>
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-60 shrink-0 flex-col border-r border-border/60 bg-card/60 px-3 py-6 backdrop-blur lg:flex", NAV_COLUMN)}>
             <div className="px-2">
               <Brand appName={appName} />
             </div>
@@ -2812,7 +3620,7 @@ function LayoutBody({
     // Brand, the pages as pills (the current one filled) and actions, in the page's flow.
     case "pills":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <PillsHeader appName={appName} nav={nav} user={user} />
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
             <Content>{children}</Content>
@@ -2823,7 +3631,7 @@ function LayoutBody({
     // The pill bar with every tab, and the logo, in an outlined pill of its own; the current one filled.
     case "capsules":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <PillsHeader appName={appName} nav={nav} user={user} outlined />
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
             <Content>{children}</Content>
@@ -2834,7 +3642,7 @@ function LayoutBody({
     // The pills across the top, and the product's tools down a floating rail on the left.
     case "toolrail":
       return (
-        <div className="flex min-h-dvh flex-col">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
           <PillsHeader appName={appName} nav={nav} user={user} tools={false} />
           <div className="flex min-h-0 flex-1">
             <ToolRail />
@@ -2848,8 +3656,8 @@ function LayoutBody({
     // Icons only in a slim rail (the current one boxed), with the page's title across the top.
     case "icons":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
             <span className="mb-3 grid size-10 place-items-center rounded-lg border border-border bg-background shadow-sm">
               <AppMark appName={appName} />
             </span>
@@ -2882,8 +3690,8 @@ function LayoutBody({
     // (an assistant, a calendar and to-dos, meetings).
     case "panel":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-dvh w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-16 shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
             <span className="mb-3">
               <AppMark appName={appName} />
             </span>
@@ -2900,8 +3708,8 @@ function LayoutBody({
     // No app bar: the page's breadcrumb and the tools share one line over the page.
     case "captions":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-dvh w-[84px] shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-[84px] shrink-0 flex-col items-center gap-1 border-r border-border bg-card py-4 lg:flex", NAV_COLUMN)}>
             <AppMark appName={appName} />
             <nav aria-label="Main" className={cn("mt-4 flex w-full flex-1 flex-col gap-1 px-2", NAV_SCROLL)}>
               {nav.map((label, i) => {
@@ -2991,8 +3799,8 @@ function LayoutBody({
     // on the right for the page's side sections (a contact, a chat, the details).
     case "workspace":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className="sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-card lg:flex">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className="sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] shrink-0 border-r border-border bg-card lg:flex">
             <WorkspaceRail appName={appName} />
             <div className={cn("flex w-56 flex-col px-3 py-4", NAV_COLUMN)}>
               <p className="px-2 font-heading text-[15px] font-semibold tracking-tight text-foreground">{appName}</p>
@@ -3018,8 +3826,8 @@ function LayoutBody({
     // The signed-in person at the top of the sidebar, then plain text links.
     case "profile":
       return (
-        <div className="flex min-h-dvh">
-          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-card px-5 py-6 lg:flex", NAV_COLUMN)}>
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
+          <aside data-slot="app-nav" className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] w-64 shrink-0 flex-col border-r border-border bg-card px-5 py-6 lg:flex", NAV_COLUMN)}>
             <Brand appName={appName} />
             <div className="mt-8 flex flex-col items-center gap-2 text-center">
               <Avatar name={user} size="lg" />
@@ -3062,11 +3870,11 @@ function LayoutBody({
 
     default:
       return (
-        <div className="flex min-h-dvh">
+        <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))]">
           <aside
             data-slot="app-nav"
             data-sidebar=""
-            className={cn("sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-card py-5 lg:flex", collapsed ? "w-16 px-2" : cn(SIDEBAR_WIDTH[shell.sidebar?.width ?? "regular"], "px-3"), sideTone)}
+            className={cn("sticky top-0 hidden h-[calc(100dvh-var(--app-hints,0px))] shrink-0 flex-col border-r border-border bg-card py-5 lg:flex", collapsed ? "w-16 px-2" : cn(SIDEBAR_WIDTH[shell.sidebar?.width ?? "regular"], "px-3"), sideTone)}
             style={sideStyle}
             data-surface={tone === "inverse" ? "dark" : undefined}
           >
@@ -3183,7 +3991,7 @@ function SiteFrame({
   }
   return (
     <AppActions nav={nav} appName={appName}>
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--app-hints,0px))] flex-col">
       <SkipLink />
       {cookies && <CookieBanner />}
       {header}
@@ -3235,7 +4043,7 @@ function Sections({ children, fill }: { children: React.ReactNode; fill?: boolea
 /** Two sections stacked in one cell of a row: each keeps its own height, and they share any room the row's taller neighbour leaves. */
 function Stack({ children }: { children: React.ReactNode }) {
   return (
-    <div className={cn("flex h-full min-w-0 flex-col", SECTION_GAP)}>
+    <div data-stack="" className={cn("flex h-full min-w-0 flex-col", SECTION_GAP)}>
       {React.Children.map(children, (child) => (
         <div className="@container flex-1">{child}</div>
       ))}
@@ -3306,7 +4114,8 @@ function Look({
   scale,
   children,
 }: {
-  emphasis?: "tinted" | "brand" | "inverse";
+  /** gradient: the brand fill shading into a neighbouring hue; glass: see-through over the page; outline: a brand line, no fill. */
+  emphasis?: "tinted" | "brand" | "inverse" | "gradient" | "glass" | "outline";
   header?: "eyebrow" | "large" | "none";
   density?: "compact" | "roomy";
   scale?: "display";
@@ -3423,4 +4232,5 @@ function LeaveGuard() {
 
 export { useSearchable, useUnsaved, ConfirmDiscard, useAppActions, useQuickAction, AiAnswer };
 export { LogoProvider, type LogoSet };
-export { AppFrame, SiteFrame, Columns, Stack, OnTab, PageTabs, usePageTabs, Bare, Look, SectionLinks, SlotLink, SlotButton, OverlayContext, useSectionWiring, useSlot, useSlotAction, type OverlayApi };
+export { NavItems, NavItem, NavItemIcon, NavItemLabel, NavItemCount, NavLogo, NavAppName, NavUser, NavSearch, NavActions, NavWorkspace, NavGroups, NavTeam, NavPromo, NavStatus, NavLinks, NavStatusShown, type CustomNavFrame };
+export { AppFrame, SiteFrame, Columns, Stack, OnTab, PageTabs, usePageTabs, usePhoneApp, Bare, Look, SectionLinks, SlotLink, SlotButton, OverlayContext, useSectionWiring, useSlot, useSlotAction, type OverlayApi };

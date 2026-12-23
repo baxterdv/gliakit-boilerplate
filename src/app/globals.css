@@ -32,6 +32,9 @@
   --color-primary-mark: var(--primary-mark, var(--primary));
   /* Data highlights (progress, meters, chart leads): the theme's accent, else the brand. */
   --color-highlight: var(--highlight, var(--primary));
+  /* The theme's accent as itself, for a solid fill under its own text (a badge, a tag, a tile); else the brand's fill. */
+  --color-accent-fill: var(--accent-fill, var(--primary-strong));
+  --color-accent-fill-foreground: var(--accent-fill-foreground, var(--primary-foreground));
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -558,6 +561,7 @@ html {
   --border: color-mix(in oklch, var(--studio-band-fg, #ffffff) 16%, transparent);
   --input: color-mix(in oklch, var(--studio-band-fg, #ffffff) 30%, transparent);
   --primary: var(--studio-band-fg, #ffffff);
+  --highlight: var(--studio-band-fg, #ffffff);
   --primary-mark: var(--studio-band-fg, #ffffff);
   --primary-ink: var(--studio-band-fg, #ffffff);
   --primary-foreground: var(--studio-band, var(--studio-brand-fill));
@@ -569,6 +573,14 @@ html {
   background-color: var(--studio-band, var(--studio-brand-fill));
   border-color: transparent;
   color: var(--foreground);
+}
+/* A navigation designed from scratch (data-custom-nav) paints its own root. Written with the page colour
+   (bg-background), that root is the navigation's own colour here, as a root on bg-card already is: inside a
+   band, --background is the band with a little ink mixed in (for insets), which on a near-black theme made
+   the whole column a lighter grey than anything else in the app. Insets keep that tint. */
+[data-nav] [data-slot="app-nav"][data-custom-nav] > div > [class~="bg-background"],
+[data-nav] [data-slot="app-nav"][data-custom-nav] > div > .contents > [class~="bg-background"] {
+  background-color: var(--studio-band, var(--studio-brand-fill));
 }
 /* Buttons in a band: the main action is filled with the band's ink and
    lettered in the band colour (the same pair, so it reads at AA whichever
@@ -1091,6 +1103,45 @@ html {
 [data-card="glass"] [data-slot="card"]:not([class*="border-primary"]) {
   border-color: var(--studio-border-color, color-mix(in oklch, var(--foreground) 12%, transparent));
 }
+/*
+  Frost: a pane of frosted glass. Clearer than glass (the backdrop's colour
+  shows through, softened), lit along its top edge, with a pale rim and a
+  long soft shadow under it. Made for colourful backdrops (Bloom, Mesh).
+*/
+[data-card="frost"] [data-slot="card"] {
+  /* The fill is a colour, not an image, so a texture effect (grain, sheen) layers over it instead of replacing it. */
+  background-color: color-mix(in oklch, var(--card) 52%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 24%, transparent),
+    inset 0 48px 64px -48px color-mix(in oklch, white 8%, transparent),
+    inset 0 -1px 0 color-mix(in oklch, white 6%, transparent),
+    0 24px 48px -32px rgb(0 0 0 / 0.45),
+    var(--studio-card-shadow, 0 0 #0000);
+}
+[data-card="frost"] [data-slot="card"]:not([class*="border-primary"]) {
+  border-color: var(--studio-border-color, color-mix(in oklch, white 16%, transparent));
+}
+/*
+  On a Bloom backdrop the app's own navigation (sidebar, top bar, the phone's
+  bars) is frosted glass too, so the colour runs behind it as it does behind
+  the page. A dark (inverse) sidebar is frosted too, in a deeper smoked glass
+  that keeps its light text at AA on any bloom. A brand or gradient sidebar
+  keeps its fill: its colour is the point (those tones set it inline).
+*/
+[data-backdrop="bloom"] [data-slot="app-nav"] {
+  background-color: color-mix(in oklch, var(--card) 42%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+  border-color: color-mix(in oklch, white 12%, transparent);
+}
+.dark[data-backdrop="bloom"] [data-slot="app-nav"][data-surface="dark"] {
+  background-color: color-mix(in oklch, #0b0b10 50%, transparent) !important;
+}
+.light[data-backdrop="bloom"] [data-slot="app-nav"][data-surface="dark"] {
+  background-color: color-mix(in oklch, #0b0b10 80%, transparent) !important;
+}
 [data-card="dashed"] [data-slot="card"]:not([class*="border-primary"]) {
   border-style: dashed;
   border-color: var(--studio-border-color, color-mix(in oklch, var(--foreground) 28%, transparent));
@@ -1149,6 +1200,21 @@ html {
 [data-input] [data-slot="input-group"]:has([aria-invalid="true"]) {
   /* Above every style's own line colour, however specific. */
   border-color: var(--destructive) !important;
+}
+
+/* Focus. A style's own line and shadow hide the kit's focus ring, so the focused field gets a line of its own on its
+   edge, in the brand's readable colour (4.5:1) or the error's. Every style but the two that keep the kit's: pill (its
+   ring) and underline (its line). The date field draws its own outline in every style. */
+[data-input]:not([data-input="pill"], [data-input="underline"]) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input-group"]):not([data-slot="input-group"] *):is(:focus-visible, :has([data-slot="input-group-control"]:focus-visible)) {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: -1px;
+}
+[data-input]:not([data-input="pill"], [data-input="underline"]) :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input-group"]):not([data-slot="input-group"] *):is([aria-invalid="true"]:focus-visible, :has([data-slot="input-group-control"][aria-invalid="true"]:focus-visible)) {
+  outline-color: var(--destructive);
+}
+/* Brutalist fields already have a thick dark line: the focus line stands clear of it. */
+[data-input="brutal"] :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="combobox-trigger"], [data-slot="input-group"]):not([data-slot="input-group"] *):is(:focus-visible, :has([data-slot="input-group-control"]:focus-visible)) {
+  outline-offset: 2px;
 }
 
 /* Badges. Solid ones fill with the badge's own meaning colour and letter in
@@ -1905,7 +1971,8 @@ html {
 /* Bare sections (Studio's Bare frame): the block's card drops its frame,
    fill, effects and side padding, so strips, galleries and collections sit
    straight on the page. Nested cards inside the block keep theirs. */
-[data-surface="bare"] > [data-slot="card"] {
+[data-surface="bare"] > [data-slot="card"],
+[data-surface="bare"] > [data-slot="tabs"] > [data-slot="card"] {
   border-color: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
@@ -1913,7 +1980,8 @@ html {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-[data-surface="bare"] > [data-slot="card"] > * {
+[data-surface="bare"] > [data-slot="card"] > *,
+[data-surface="bare"] > [data-slot="tabs"] > [data-slot="card"] > * {
   padding-inline: 0;
 }
 
@@ -1922,6 +1990,7 @@ html {
    everything inside (text, buttons, charts) follows and contrast holds:
    tinted = a wash of the brand; brand = filled with the brand, its text the
    brand fill's own AA text colour; inverse = the opposite mode to the page. */
+[data-look-emphasis="tinted"] > [data-slot="tabs"] > [data-slot="card"],
 [data-look-emphasis="tinted"] > [data-slot="card"]:not([data-stat-row]),
 [data-look-emphasis="tinted"] > [data-stat-row] > :first-child,
 [data-card-tone="tinted"] {
@@ -1930,10 +1999,15 @@ html {
 }
 /* The theme's lead fill (data-lead on <html>) re-routes the page's filled card:
    brand or gradient turn an inverse moment into the brand, ink turns a brand one inverse. */
+:root:not([data-lead="ink"]) [data-look-emphasis="brand"] > [data-slot="tabs"] > [data-slot="card"],
 :root:not([data-lead="ink"]) [data-look-emphasis="brand"] > [data-slot="card"]:not([data-stat-row]),
 :root:not([data-lead="ink"]) [data-look-emphasis="brand"] > [data-stat-row] > :first-child,
+:is([data-lead="brand"], [data-lead="gradient"]) [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 :is([data-lead="brand"], [data-lead="gradient"]) [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 :is([data-lead="brand"], [data-lead="gradient"]) [data-look-emphasis="inverse"] > [data-stat-row] > :first-child,
+[data-look-emphasis="gradient"] > [data-slot="tabs"] > [data-slot="card"],
+[data-look-emphasis="gradient"] > [data-slot="card"]:not([data-stat-row]),
+[data-look-emphasis="gradient"] > [data-stat-row] > :first-child,
 [data-card-tone="brand"] {
   --card: var(--studio-brand-fill);
   --card-foreground: var(--studio-brand-text);
@@ -1957,6 +2031,10 @@ html {
   --chart-1: var(--studio-brand-text);
   --chart-2: color-mix(in oklch, var(--studio-brand-text) 70%, var(--studio-brand-fill));
   --chart-3: color-mix(in oklch, var(--studio-brand-text) 50%, var(--studio-brand-fill));
+  /* A fourth and fifth series are shades of the text on the fill too: left to the page's colours (a magenta or a
+     teal made for white or near-black), they sat on the brand at about 1.1:1. */
+  --chart-4: color-mix(in oklch, var(--studio-brand-text) 85%, var(--studio-brand-fill));
+  --chart-5: color-mix(in oklch, var(--studio-brand-text) 60%, var(--studio-brand-fill));
   --diff-add: var(--studio-brand-text);
   --destructive: var(--studio-brand-text);
   --warning-foreground: var(--studio-brand-text);
@@ -1965,8 +2043,10 @@ html {
   border-color: transparent !important;
   color: var(--studio-brand-text);
 }
+.light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 .light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 .light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-stat-row] > :first-child,
+.light[data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="tabs"] > [data-slot="card"],
 .light[data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="card"]:not([data-stat-row]),
 .light[data-lead="ink"] [data-look-emphasis="brand"] > [data-stat-row] > :first-child,
 .light [data-card-tone="inverse"] {
@@ -1995,6 +2075,8 @@ html {
   --chart-from: var(--chart-1);
   --chart-to: var(--chart-1);
   --primary-ink: var(--studio-ink-dark);
+  /* Data marks (sparklines, meters, progress) as they read on dark. */
+  --highlight: var(--studio-mark-dark);
   /* Buttons in the dark card take the brand as it reads on dark (a near-black brand would vanish here). */
   --primary: var(--studio-ink-dark);
   --primary-mark: var(--studio-ink-dark);
@@ -2003,8 +2085,10 @@ html {
   --ring: var(--studio-ink-dark);
   color-scheme: dark;
 }
+.dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 .dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 .dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-stat-row] > :first-child,
+.dark[data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="tabs"] > [data-slot="card"],
 .dark[data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="card"]:not([data-stat-row]),
 .dark[data-lead="ink"] [data-look-emphasis="brand"] > [data-stat-row] > :first-child,
 .dark [data-card-tone="inverse"] {
@@ -2033,6 +2117,8 @@ html {
   --chart-from: var(--chart-1);
   --chart-to: var(--chart-1);
   --primary-ink: var(--studio-ink-light);
+  /* Data marks (sparklines, meters, progress) as they read on light. */
+  --highlight: var(--studio-mark-light);
   /* Buttons in the light card take the brand as it reads on light (a pale brand would vanish here). */
   --primary: var(--studio-ink-light);
   --primary-mark: var(--studio-ink-light);
@@ -2041,10 +2127,13 @@ html {
   --ring: var(--studio-ink-light);
   color-scheme: light;
 }
+.light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 .light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 .light:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-stat-row] > :first-child,
+.dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 .dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 .dark:not([data-lead="brand"]):not([data-lead="gradient"]):not([data-lead="glow"]) [data-look-emphasis="inverse"] > [data-stat-row] > :first-child,
+[data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="tabs"] > [data-slot="card"],
 [data-lead="ink"] [data-look-emphasis="brand"] > [data-slot="card"]:not([data-stat-row]),
 [data-lead="ink"] [data-look-emphasis="brand"] > [data-stat-row] > :first-child,
 [data-card-tone="inverse"] {
@@ -2055,6 +2144,7 @@ html {
 }
 /* Gradient lead: the brand fill sweeps to a neighbouring hue at the same lightness,
    so the brand fill's own AA text colour still reads across it. */
+:root[data-lead="gradient"] :is([data-look-emphasis="brand"], [data-look-emphasis="inverse"]) > [data-slot="tabs"] > [data-slot="card"],
 :root[data-lead="gradient"] :is([data-look-emphasis="brand"], [data-look-emphasis="inverse"]) > [data-slot="card"]:not([data-stat-row]),
 :root[data-lead="gradient"] :is([data-look-emphasis="brand"], [data-look-emphasis="inverse"]) > [data-stat-row] > :first-child {
   background-image: linear-gradient(135deg, var(--studio-brand-fill) 10%, oklch(from var(--studio-brand-fill) l c calc(h + 40))) !important;
@@ -2064,6 +2154,7 @@ html {
    its top corner (and the accent from the far one), with a brand edge and a
    soft brand halo. The page's own text colours hold: the wash never passes a
    quarter of the brand over the card. */
+:root[data-lead="glow"] [data-look-emphasis="inverse"] > [data-slot="tabs"] > [data-slot="card"],
 :root[data-lead="glow"] [data-look-emphasis="inverse"] > [data-slot="card"]:not([data-stat-row]),
 :root[data-lead="glow"] [data-look-emphasis="inverse"] > [data-stat-row] > :first-child {
   background-color: color-mix(in oklch, var(--primary) 6%, var(--card)) !important;
@@ -2099,6 +2190,68 @@ html {
   font-variation-settings: "ROND" 100;
   /* The face is wide with open sidebearings: drawn in tighter, a figure takes the room a kit figure does. */
   letter-spacing: -0.08em;
+}
+
+/* A title's accent word (data-title-accent): set in a serif italic, one size with the title, in the
+   colour its design gives it. The serif's 400 is lighter than the headline around it, so it reads as a voice, not a weight. */
+[data-title-accent="serif"] [data-accent] {
+  font-family: var(--font-accent, "Instrument Serif"), "Iowan Old Style", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  /* The italic leans past its box: room for the last letter, so it is never cut where the word ends a line. */
+  padding-right: 0.06em;
+}
+
+/* The open page cut into the page (sidebar nav "cut", inset layout): its item takes the page panel's colour,
+   runs to the panel's edge and joins it with two concave fillets; the panel drops its outline so they read as one.
+   --nav-cut* are set on the layout, outside the sidebar, so a dark sidebar's own tokens never change them.
+   On a plain page only: a backdrop paints the panel with light or a pattern a flat item can't continue, so there
+   the item stays the kit's filled one (frames.tsx). */
+[data-backdrop="plain"] [data-cut-host] a[data-cut] {
+  margin-right: -0.75rem;
+  border-radius: 0.625rem 0 0 0.625rem;
+  background: var(--nav-cut);
+  color: var(--nav-cut-ink);
+  font-weight: 500;
+}
+[data-backdrop="plain"] [data-cut-host] a[data-cut] svg {
+  color: var(--nav-cut-mark);
+}
+[data-backdrop="plain"] [data-cut-host] a[data-cut]::before,
+[data-backdrop="plain"] [data-cut-host] a[data-cut]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  pointer-events: none;
+}
+[data-backdrop="plain"] [data-cut-host] a[data-cut]::before {
+  top: -0.75rem;
+  background: radial-gradient(circle at 0 0, transparent 0.75rem, var(--nav-cut) calc(0.75rem + 0.5px));
+}
+[data-backdrop="plain"] [data-cut-host] a[data-cut]::after {
+  bottom: -0.75rem;
+  background: radial-gradient(circle at 0 100%, transparent 0.75rem, var(--nav-cut) calc(0.75rem + 0.5px));
+}
+[data-backdrop="plain"] [data-cut-canvas] {
+  background-color: var(--card);
+}
+[data-backdrop="plain"] [data-cut-host] ~ main [data-slot="page-panel"] {
+  border-width: 0;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  [data-backdrop="plain"] [data-cut-host] a[data-cut] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
+
+/* A phone app's page under a tab (frames.tsx, layout "phone"): its header's back button stands in for the top row. */
+[data-phone]:has([data-phone-back]) [data-phone-top] {
+  display: none;
 }
 
 /* Hatched tracks (data-hatch): the unfilled part of a progress bar and the
@@ -2167,7 +2320,8 @@ html {
 }
 /* Ruled: a hairline closes the header, so title and content read as two bands. */
 /* (A header that names a person, as over a conversation, keeps its own type and already has its rule.) */
-[data-card-header="ruled"] [data-slot="card"] > :is([data-slot="block-header"], [data-slot="card-header"]):not([data-header="person"]) {
+/* A section designed from scratch marks its header inside its own layout, not as the card's child. */
+[data-card-header="ruled"] :is([data-slot="card"] > :is([data-slot="block-header"], [data-slot="card-header"]), [data-custom-section] [data-slot="block-header"]):not([data-header="person"]) {
   padding-bottom: calc(var(--spacing) * 3.5);
   border-bottom: 1px solid var(--border);
 }
@@ -2234,7 +2388,8 @@ html {
 
 /* Header: an eyebrow, a large title, or none (the icon goes with the first two).
    A shelf (a strip or collection on the page) always keeps its title. */
-[data-look-header="none"] :is([data-slot="block-header"], [data-slot="card-header"]) {
+/* A composed card's title row is part of its layout: it stays. */
+[data-look-header="none"] :is([data-slot="block-header"]:not([data-composed-title]), [data-slot="card-header"]) {
   display: none;
 }
 :is([data-look-header="eyebrow"], [data-look-header="large"]) [data-slot="block-icon"] {
@@ -2276,6 +2431,34 @@ html {
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
+/* The editor's further fills. Gradient: the brand fill's tokens (above), its
+   colour shading into a neighbouring hue at the same lightness, so its text
+   keeps the fill's contrast. Glass: the card see-through over the page, with a
+   lit top edge. Outline: no fill, a brand line round it. */
+[data-look-emphasis="gradient"] > [data-slot="tabs"] > [data-slot="card"],
+[data-look-emphasis="gradient"] > [data-slot="card"]:not([data-stat-row]),
+[data-look-emphasis="gradient"] > [data-stat-row] > :first-child {
+  background-image: linear-gradient(135deg, var(--studio-brand-fill), oklch(from var(--studio-brand-fill) l c calc(h + 48))) !important;
+}
+[data-look-emphasis="glass"] > [data-slot="tabs"] > [data-slot="card"],
+[data-look-emphasis="glass"] > [data-slot="card"]:not([data-stat-row]),
+[data-look-emphasis="glass"] > [data-stat-row] > :first-child {
+  background-color: color-mix(in oklch, var(--card) 52%, transparent) !important;
+  background-image: linear-gradient(180deg, color-mix(in oklch, var(--foreground) 6%, transparent), transparent 40%) !important;
+  border-color: color-mix(in oklch, var(--foreground) 16%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in oklch, #ffffff 22%, transparent), 0 12px 32px -18px rgb(0 0 0 / 0.35) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+[data-look-emphasis="outline"] > [data-slot="tabs"] > [data-slot="card"],
+[data-look-emphasis="outline"] > [data-slot="card"]:not([data-stat-row]),
+[data-look-emphasis="outline"] > [data-stat-row] > :first-child {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 1.5px solid var(--primary-mark, var(--primary)) !important;
+  box-shadow: none !important;
+}
+
 /* Density: the section's own spacing scale, like the theme's. */
 [data-look-density="compact"] {
   --spacing: 0.205rem;
@@ -2368,7 +2551,7 @@ html {
   background-attachment: fixed;
 }/* Full-page gradients: the stops come from the theme, already eased into
    the page colour so its text stays at AA (theme.ts, gradientStops). */
-:is([data-backdrop="gradient"], [data-backdrop="radial"], [data-backdrop="conic"]) :is(body, [data-slot="page-panel"]) {
+:is([data-backdrop="bloom"], [data-backdrop="gradient"], [data-backdrop="radial"], [data-backdrop="conic"]) :is(body, [data-slot="page-panel"]) {
   background-image: var(--studio-backdrop-image);
   background-attachment: fixed;
 }
@@ -2415,33 +2598,21 @@ html {
   corner-shape: scoop;
 }
 
-
-
-/* Studio's working area: a plain canvas darker than the panels around it,
-   so the page reads as the thing being worked on. */
-.studio-canvas {
-  background-color: #050508;
-}
-.light .studio-canvas {
-  background-color: #f2f2f6;
-}
-
-/* Studio's scrollbars: a thin rounded thumb a shade off the panel, no track.
-   Menus and popovers are portalled out of the editor, so they're listed too. */
-:is(.studio-scroll, [data-radix-popper-content-wrapper]),
-:is(.studio-scroll, [data-radix-popper-content-wrapper]) * {
+/* Menus and popovers scroll with a thin rounded thumb a shade off the panel, no track. */
+[data-radix-popper-content-wrapper],
+[data-radix-popper-content-wrapper] * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklch, var(--foreground) 16%, transparent) transparent;
 }
 @supports not (scrollbar-color: auto) {
-  :is(.studio-scroll, [data-radix-popper-content-wrapper]) ::-webkit-scrollbar {
+  [data-radix-popper-content-wrapper] ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
-  :is(.studio-scroll, [data-radix-popper-content-wrapper]) ::-webkit-scrollbar-track {
+  [data-radix-popper-content-wrapper] ::-webkit-scrollbar-track {
     background: transparent;
   }
-  :is(.studio-scroll, [data-radix-popper-content-wrapper]) ::-webkit-scrollbar-thumb {
+  [data-radix-popper-content-wrapper] ::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: 9999px;
     background: color-mix(in oklch, var(--foreground) 16%, transparent) padding-box;
@@ -2453,43 +2624,15 @@ html {
   theme's chart colours as a scale. A Studio theme sets --chart-ramp-N: in
   a one-colour palette its shades from light to dark, else the usual order.
   Without them the declarations are invalid and the usual colours inherit.
+  Not on a brand-toned card, whose series are shades of its own text (above):
+  the theme's scale is made for the page's surfaces.
 */
-[data-series-ramp] {
+[data-series-ramp]:not([data-card-tone="brand"]) {
   --chart-1: var(--chart-ramp-1);
   --chart-2: var(--chart-ramp-2);
   --chart-3: var(--chart-ramp-3);
   --chart-4: var(--chart-ramp-4);
   --chart-5: var(--chart-ramp-5);
-}
-
-/*
-  Studio's own interface (data-studio-chrome on the editor, so not the
-  apps it previews, which are their own pages with their own brand)
-  follows gliakit.com: primary buttons, switches, checkboxes and badges
-  in the text colour (black in light, white in dark), flat, no glow. The
-  selection stays Studio violet, as on the site.
-*/
-:root:has([data-studio-chrome]) {
-  --primary: #14141b;
-  --primary-mark: #14141b;
-  --primary-strong: #14141b;
-  --primary-foreground: #ffffff;
-  --primary-ink: #14141b;
-  --ring: #14141b;
-  /* The gradient button's hover: a shade lighter, like the site's pills. */
-  --gradient-signal: linear-gradient(color-mix(in oklch, #14141b 85%, #ffffff), color-mix(in oklch, #14141b 85%, #ffffff));
-}
-:root.dark:has([data-studio-chrome]) {
-  --primary: #ededf2;
-  --primary-mark: #ededf2;
-  --primary-strong: #ededf2;
-  --primary-foreground: #0a0a0f;
-  --primary-ink: #ededf2;
-  --ring: #ededf2;
-  --gradient-signal: linear-gradient(color-mix(in oklch, #ededf2 85%, #0a0a0f), color-mix(in oklch, #ededf2 85%, #0a0a0f));
-}
-:root:has([data-studio-chrome]) :is(.shadow-glossy, .shadow-glossy:hover) {
-  box-shadow: none;
 }
 
 /*
@@ -2501,136 +2644,6 @@ html {
   re-pointed inside the menu, so whatever sits in one (a search field, a
   badge, a hint) follows.
 */
-/* Studio's popovers (the panel's settings, colour pickers, backdrops) share the menus' black
-   and tokens, so their fields, sliders and segmented controls turn light-on-black too; they
-   keep their own padding and size (the rule after this one is for menus only). */
-:root:has([data-studio-chrome="true"]) [data-slot="popover-content"] {
-  /* Surfaces inside (a segmented control's active option, chips) sit a step above the black. */
-  --card: #26262b;
-  --popover: #000000;
-  --background: #000000;
-  --foreground: #ffffff;
-  --card-foreground: #ffffff;
-  --popover-foreground: #ffffff;
-  --muted: rgb(255 255 255 / 0.1);
-  --muted-foreground: rgb(255 255 255 / 0.6);
-  --accent: rgb(255 255 255 / 0.08);
-  --accent-foreground: #ffffff;
-  --border: rgb(255 255 255 / 0.12);
-  --input: rgb(255 255 255 / 0.14);
-  --primary-ink: #ffffff;
-  --ring: #ffffff;
-  color-scheme: dark;
-  border: 0;
-  border-radius: 12px;
-  background: #000000;
-  color: #ffffff;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 24px -6px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.15);
-}
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-content"], [data-slot="context-menu-content"], [data-slot="select-content"]) {
-  --card: #000000;
-  --popover: #000000;
-  --background: #000000;
-  --foreground: #ffffff;
-  --card-foreground: #ffffff;
-  --popover-foreground: #ffffff;
-  --muted: rgb(255 255 255 / 0.1);
-  --muted-foreground: rgb(255 255 255 / 0.6);
-  --accent: rgb(255 255 255 / 0.08);
-  --accent-foreground: #ffffff;
-  --border: rgb(255 255 255 / 0.1);
-  --input: rgb(255 255 255 / 0.14);
-  --destructive: #ff8a8f;
-  --primary: #ffffff;
-  --primary-mark: #ffffff;
-  --primary-foreground: #000000;
-  /* The checked option and its tick (select items use brand ink): white on black, not the theme's violet. */
-  --primary-ink: #ffffff;
-  --ring: #ffffff;
-  color-scheme: dark;
-  min-width: 11rem;
-  padding: 6px;
-  border: 0;
-  border-radius: 12px;
-  background: #000000;
-  color: #ffffff;
-  font-size: 12px;
-  line-height: 16px;
-  /* A hairline ring, so black still has an edge on Studio's near-black dark mode. */
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 24px -6px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.15);
-}
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"], [data-slot="select-item"]) {
-  min-height: 24px;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 16px;
-}
-/* Icons small and a touch quieter, like Figma's. */
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"], [data-slot="select-item"]) svg:not([class*="size-3"]) {
-  width: 14px;
-  height: 14px;
-}
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"], [data-slot="select-item"]) .text-xs {
-  font-size: 11px;
-  line-height: 14px;
-}
-/* The highlight: solid violet, white text and hints. */
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"], [data-slot="select-item"]):is([data-highlighted], [data-state="open"]) {
-  background: var(--signal-violet-strong);
-  color: #ffffff;
-  --muted-foreground: rgb(255 255 255 / 0.8);
-  --destructive: #ffffff;
-}
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-separator"], [data-slot="context-menu-separator"]) {
-  height: 1px;
-  margin: 6px -6px;
-  background: rgb(255 255 255 / 0.1);
-}
-:root:has([data-studio-chrome="true"]) :is([data-slot="dropdown-menu-label"]) {
-  padding: 6px 8px 2px;
-  font-family: inherit;
-  font-size: 11px;
-  letter-spacing: 0;
-  text-transform: none;
-  color: rgb(255 255 255 / 0.55);
-}
-:root:has([data-studio-chrome="true"]) [data-slot="dropdown-menu-shortcut"] {
-  font-family: inherit;
-  font-size: 12px;
-  letter-spacing: 0;
-  color: rgb(255 255 255 / 0.55);
-}
-
-/* The selected section's inner layers in Studio's edit mode (markLayers in
-   studio/inline-edit.ts): each item and piece of text, dashed, as Figma
-   shows a selected frame's children; text lighter than items, so a big
-   table stays readable. Outlines take no space. */
-[data-studio-layer] {
-  outline: 1px dashed color-mix(in oklch, var(--signal-violet) 50%, transparent);
-  outline-offset: 2px;
-}
-/* Items (a stat, a row) read stronger than the text inside them. */
-[data-studio-layer="item"] {
-  outline-color: color-mix(in oklch, var(--signal-violet) 80%, transparent);
-  outline-offset: 1px;
-}
-
-/* Studio's Comment mode (data-studio-commenting on the preview's <html>):
-   a speech-bubble cursor, as in Figma, and the section a click would
-   comment on outlined in Studio's violet. */
-[data-studio-commenting],
-[data-studio-commenting] * {
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2 22V12a10 10 0 1 1 10 10Z' fill='%235e45c4' stroke='white' stroke-width='1.5'/%3E%3Cpath d='M12 8v8M8 12h8' stroke='white' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E")
-      2 22,
-    crosshair !important;
-}
-[data-studio-commenting] [data-studio-comment-target] {
-  outline: 2px solid color-mix(in oklch, var(--signal-violet) 70%, transparent);
-  outline-offset: -2px;
-}
 
 /*
   Wireframe view (GliaKit Studio): data-wireframe on <html> draws the app as
@@ -2642,141 +2655,12 @@ html {
   (!important beats the theme's inline values), shadows, gradients and blur
   drop away, and a grayscale filter on the root catches any colour left over.
 */
-[data-wireframe],
-[data-wireframe] [data-look-emphasis] > [data-slot="card"]:not([data-stat-row]),
-[data-wireframe] [data-look-emphasis] > [data-stat-row] > :first-child {
-  --background: #ffffff !important;
-  --foreground: #a1a1aa !important;
-  --card: #ffffff !important;
-  --card-foreground: #a1a1aa !important;
-  --popover: #ffffff !important;
-  --popover-foreground: #a1a1aa !important;
-  --primary: #d4d4d8 !important;
-  --primary-mark: #d4d4d8 !important;
-  --primary-strong: #d4d4d8 !important;
-  --primary-foreground: #ffffff !important;
-  --primary-ink: #a1a1aa !important;
-  --studio-brand-fill: #d4d4d8 !important;
-  --studio-brand-text: #ffffff !important;
-  --highlight: #d4d4d8 !important;
-  --secondary: #f4f4f5 !important;
-  --secondary-foreground: #a1a1aa !important;
-  --muted: #f4f4f5 !important;
-  --muted-foreground: #d4d4d8 !important;
-  --accent: #f4f4f5 !important;
-  --accent-foreground: #a1a1aa !important;
-  --destructive: #a1a1aa !important;
-  --warning: #a1a1aa !important;
-  --warning-foreground: #a1a1aa !important;
-  --diff-add: #a1a1aa !important;
-  --diff-add-bg: #f4f4f5 !important;
-  --diff-remove: #a1a1aa !important;
-  --diff-remove-bg: #f4f4f5 !important;
-  --border: #d4d4d8 !important;
-  --input: #d4d4d8 !important;
-  --ring: #a1a1aa !important;
-  --chart-1: #d4d4d8 !important;
-  --chart-2: #e4e4e7 !important;
-  --chart-3: #ececef !important;
-  --chart-4: #c4c4c9 !important;
-  --chart-5: #f0f0f2 !important;
-  --chart-from: #d4d4d8 !important;
-  --chart-to: #e4e4e7 !important;
-  --signal-cyan: #d4d4d8 !important;
-  --signal-magenta: #d4d4d8 !important;
-  --signal-orange: #d4d4d8 !important;
-  --signal-red: #d4d4d8 !important;
-  --sidebar: #ffffff !important;
-  --sidebar-foreground: #a1a1aa !important;
-  --sidebar-primary: #d4d4d8 !important;
-  --sidebar-primary-foreground: #ffffff !important;
-  --sidebar-accent: #f4f4f5 !important;
-  --sidebar-accent-foreground: #a1a1aa !important;
-  --sidebar-border: #d4d4d8 !important;
-  --sidebar-ring: #a1a1aa !important;
-  /* Copy, figures and labels become rounded lines; headings are set apart below. */
-  --studio-font-heading: var(--font-wire), var(--font-geist-sans) !important;
-  --studio-font-body: var(--font-wire), var(--font-geist-sans) !important;
-  --font-jetbrains-mono: var(--font-wire) !important;
-}
-[data-wireframe] {
-  color-scheme: light;
-  filter: grayscale(1);
-}
-[data-wireframe] body {
-  background: #ffffff !important;
-}
-[data-wireframe] *,
-[data-wireframe] *::before,
-[data-wireframe] *::after {
-  box-shadow: none !important;
-  text-shadow: none !important;
-  background-image: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-/* The rounded-line glyphs bleed past their advance width, so a smaller or larger
-   run beside another (a figure's currency, unit or total) would overlap it: runs
-   inside a line of copy stand apart, and nothing is tracked tighter than the font. */
-[data-wireframe] :is(p, h1, h2, h3, h4, dt, dd, [data-slot="dialog-title"], [data-slot="sheet-title"]) > span:not([class*="size-"]):not(:has(svg)) {
-  margin-inline: 0.3em;
-}
-[data-wireframe] * {
-  letter-spacing: 0 !important;
-}
-/* A selected section shows its outline alone: no name tag, no options button. */
-[data-wireframe] [data-studio-tag] {
-  display: none;
-}
-/* Headings stay readable, in a quiet grey, so the page still says what it is. */
-[data-wireframe] :is(h1, h2, h3, h4, [data-slot="dialog-title"], [data-slot="sheet-title"]) {
-  font-family: var(--font-geist-sans) !important;
-  color: #52525b !important;
-}
-/* Emphasised cards (tinted, brand, inverse) go flat: the slightest grey, a ruled edge. */
-[data-wireframe] [data-look-emphasis] > [data-slot="card"]:not([data-stat-row]),
-[data-wireframe] [data-look-emphasis] > [data-stat-row] > :first-child {
-  background-color: #fafafa !important;
-  border-color: #d4d4d8 !important;
-  color: #a1a1aa;
-  color-scheme: light;
-}
 /* Card tones (pastel, candy) are colour, so a wireframe leaves them out. */
 /* The launcher's round icons: one colour each in turn, unless the theme keeps to one
    colour (mono tones: the brand fill and its text) or it's a wireframe (grey). */
 :root:not([data-tones]) [data-launcher] {
   --launch-fill: var(--primary-strong);
   --launch-ink: var(--primary-foreground);
-}
-[data-wireframe] [data-launcher] {
-  --launch-fill: var(--muted);
-  --launch-ink: var(--foreground);
-}
-[data-wireframe][data-tones] :is([data-stat-row], [data-tone-group]) > * {
-  background-color: #ffffff !important;
-}
-/* Coloured header bands and navigation go white with a ruled edge. */
-[data-wireframe] :is([data-slot="nav-band"], [data-slot="app-nav"]) {
-  --card: #ffffff !important;
-  --background: #ffffff !important;
-  --foreground: #a1a1aa !important;
-  --muted-foreground: #d4d4d8 !important;
-  --border: #d4d4d8 !important;
-  background-color: #ffffff !important;
-  color: #a1a1aa !important;
-}
-/* Images and illustrations: the classic crossed-out box. */
-[data-wireframe] :is(img, video, [data-slot="brand-art"]) {
-  object-position: -10000px 0 !important;
-  outline: 1px solid #d4d4d8;
-  outline-offset: -1px;
-  background:
-    linear-gradient(to top right, transparent calc(50% - 0.6px), #d4d4d8 50%, transparent calc(50% + 0.6px)),
-    linear-gradient(to top left, transparent calc(50% - 0.6px), #d4d4d8 50%, transparent calc(50% + 0.6px)),
-    #fafafa !important;
-}
-[data-wireframe] [data-slot="brand-art"] > * {
-  visibility: hidden;
 }
 
 /*
@@ -2998,94 +2882,98 @@ html {
     var(--studio-card-shadow, 0 0 #0000);
 }
 
-/*
-  Clerk's sign-in and sign-up inside Studio's auth card (see
-  src/app/(auth)/clerk-appearance.ts). Plain CSS on purpose: Clerk's styles are
-  unlayered, so Tailwind utilities passed as Clerk classes lose to them.
-*/
-.cl-rootBox:is(.cl-signIn-root, .cl-signUp-root) {
-  width: 100%;
-}
-:is(.cl-signIn-root, .cl-signUp-root) .cl-cardBox {
-  width: 100%;
-  max-width: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  overflow: visible;
-}
-:is(.cl-signIn-root, .cl-signUp-root) .cl-card {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  padding: 0;
-}
-:is(.cl-signIn-root, .cl-signUp-root) .cl-footer {
-  background: none;
-  margin-top: 0;
-}
-:is(.cl-signIn-root, .cl-signUp-root) .cl-footer > * {
-  padding-left: 0;
-  padding-right: 0;
-}
-/* Studio's own link under the card says the same. */
-:is(.cl-signIn-root, .cl-signUp-root) .cl-footerAction {
-  display: none;
-}
-/* The first step: Studio's heading above the form says the same. */
-.cl-signIn-start .cl-header,
-.cl-signUp-start .cl-header {
-  display: none;
-}
-
 /* Your GliaKit theme, from GliaKit Studio. Change values here; every component
    follows. Card effects, the backdrop and component styles are switched on by data-*
    attributes on <html> in layout.tsx. */
 :root,
 .dark,
 .light {
-  --primary: #a3e635;
-  --primary-foreground: #0a0a0a;
-  --primary-ink: #52731b;
-  --primary-mark: #6a9622;
-  --studio-brand-fill: #a3e635;
-  --studio-brand-text: #0a0a0a;
-  --studio-ink-light: #52731b;
-  --studio-ink-dark: #a3e635;
-  --primary-strong: #a3e635;
-  --ring: #a3e635;
-  --studio-radius-sm: 4px;
-  --studio-radius-md: 6px;
-  --studio-radius-lg: 8px;
-  --studio-radius-xl: 12px;
-  --spacing: 0.205rem;
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --primary-ink: #18181b;
+  --primary-mark: #18181b;
+  --studio-brand-fill: #161618;
+  --studio-brand-text: #ffffff;
+  --studio-brand-muted: #b9b9ba;
+  --studio-ink-light: #18181b;
+  --studio-ink-dark: #808082;
+  --studio-mark-light: #e8603f;
+  --studio-mark-dark: #e8603f;
+  --accent-fill: #e8603f;
+  --accent-fill-foreground: #0a0a0a;
+  --primary-strong: #161618;
+  --ring: #18181b;
+  --studio-radius-sm: 0.375rem;
+  --studio-radius-md: 0.5rem;
+  --studio-radius-lg: 0.75rem;
+  --studio-radius-xl: 1rem;
+  --spacing: 0.25rem;
   --studio-border: 1px;
-  --studio-gap: 10px;
-  --studio-font-heading: var(--font-inter);
-  --studio-font-body: var(--font-inter);
-  --studio-band: #a3e635;
+  --studio-gap: 16px;
+  --studio-font-heading: var(--font-custom, "Plus Jakarta Sans"), system-ui, sans-serif;
+  --studio-font-body: var(--font-custom, "Plus Jakarta Sans"), system-ui, sans-serif;
+  --studio-band: #161618;
+  --studio-band-fg: #ffffff;
+  --studio-band-muted: #b9b9ba;
+  --studio-canvas: #f4f4f5;
+  --muted: #f0f0f2;
+  --secondary: #f0f0f2;
+  --accent: #f0f0f2;
+  --diff-add: #186947;
+  --destructive: #a7332b;
+  --border: #e8e8ea;
+  --input: #e8e8ea;
+  --sidebar-border: #e8e8ea;
+  --studio-border-color: #e8e8ea;
+  --studio-heading-weight: 500;
+  --gradient-signal: linear-gradient(90deg, #18181b 0%, #a2432c 100%);
+  --gradient-signal-135: linear-gradient(135deg, #18181b 0%, #a2432c 100%);
+  --gradient-signal-loop: linear-gradient(90deg, #18181b 0%, #a2432c 50%, #18181b 100%);
+  --highlight: #dc5b3c;
+  --chart-1-light: #dc5b3c;
+  --chart-2-light: #0891b2;
+  --chart-3-light: #7c3aed;
+  --chart-4-light: #c026d3;
+  --chart-5-light: #0f766e;
+  --chart-1-dark: #e8603f;
+  --chart-2-dark: #22d3ee;
+  --chart-3-dark: #a78bfa;
+  --chart-4-dark: #e879f9;
+  --chart-5-dark: #2dd4bf;
+  --chart-ramp-1: light-dark(#dc5b3c, #e8603f);
+  --chart-ramp-2: light-dark(#0891b2, #22d3ee);
+  --chart-ramp-3: light-dark(#7c3aed, #a78bfa);
+  --chart-ramp-4: light-dark(#c026d3, #e879f9);
+  --chart-ramp-5: light-dark(#0f766e, #2dd4bf);
+}
+
+/* The same theme in dark mode: the light page, greys and borders above would stay light, so
+   the kit's own dark ones come back, and the near-black brand turns near-white. */
+.dark {
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --primary-ink: #fafafa;
+  --primary-mark: #fafafa;
+  --studio-brand-fill: #fafafa;
+  --studio-brand-text: #0a0a0a;
+  --studio-brand-muted: #525252;
+  --primary-strong: #fafafa;
+  --ring: #fafafa;
+  --studio-band: #fafafa;
   --studio-band-fg: #0a0a0a;
-  --studio-band-muted: #384c17;
-  --gradient-signal: linear-gradient(90deg, #52731b 0%, #137483 100%);
-  --gradient-signal-135: linear-gradient(135deg, #52731b 0%, #137483 100%);
-  --gradient-signal-loop: linear-gradient(90deg, #52731b 0%, #137483 50%, #52731b 100%);
-  --chart-1-light: #6a9622;
-  --chart-2-light: #3d5614;
-  --chart-3-light: #5a7f1d;
-  --chart-4-light: #2f420f;
-  --chart-5-light: #4b6a18;
-  --chart-1-dark: #a3e635;
-  --chart-2-dark: #75a426;
-  --chart-3-dark: #50701a;
-  --chart-4-dark: #8bc32d;
-  --chart-5-dark: #618920;
-  --chart-ramp-1: light-dark(#6a9622, #a3e635);
-  --chart-ramp-2: light-dark(#5a7f1d, #8bc32d);
-  --chart-ramp-3: light-dark(#4b6a18, #75a426);
-  --chart-ramp-4: light-dark(#3d5614, #618920);
-  --chart-ramp-5: light-dark(#2f420f, #50701a);
-  --studio-card-shadow: 0 1px 2px color-mix(in oklch, #000000 4.4%, transparent), 0 4.1px 13.6px -2.7px color-mix(in oklch, #000000 6.8%, transparent), 0 13.6px 38px -10.8px color-mix(in oklch, #000000 6.15%, transparent), inset 0 1px 0 0 color-mix(in oklch, white 60%, transparent), inset 0 -1px 0 0 color-mix(in oklch, var(--foreground) 7.2%, transparent), inset 0 0 0 1px color-mix(in oklch, var(--foreground) 5%, transparent);
-  --studio-card-texture: linear-gradient(to bottom, color-mix(in oklch, white 28%, transparent), transparent 40%, color-mix(in oklch, var(--foreground) 4%, transparent));
+  --studio-band-muted: #525252;
+  --gradient-signal: linear-gradient(90deg, #fafafa 0%, #e8603f 100%);
+  --gradient-signal-135: linear-gradient(135deg, #fafafa 0%, #e8603f 100%);
+  --gradient-signal-loop: linear-gradient(90deg, #fafafa 0%, #e8603f 50%, #fafafa 100%);
+  --highlight: #e8603f;
+  --studio-canvas: var(--background);
+  --muted: #16161e;
+  --secondary: #1a1a24;
+  --accent: #1a1a24;
+  --diff-add: #4ade80;
+  --destructive: #f8717a;
+  --border: #1f1f2a;
+  --input: #1f1f2a;
+  --sidebar-border: #1f1f2a;
+  --studio-border-color: #1f1f2a;
 }

@@ -66,7 +66,10 @@ function AreaChart({
   const endX = split === null ? W : x(split);
   const area = `${line} L${endX},${H} L0,${H} Z`;
   const comparePts: Pt[] | null = compare ? compare.map((v, i) => [x(i), y(v)]) : null;
-  const ticks = [0.25, 0.5, 0.75].map((f) => min + (max - min) * (1 - f));
+  // The value each gridline stands for (y, turned around), so its label is that value and not a rounded neighbour.
+  const ticks = [0.25, 0.5, 0.75].map((f) => min + ((H - 6 - f * H) / (H - 22)) * (max - min));
+  // As many decimals as the range needs to tell the gridlines apart: 1-5 reads 4.3, 2.9, 1.5, not "4, 3, 1".
+  const places = max - min >= 40 ? 0 : max - min >= 4 ? 1 : 2;
   const fmt = (v: number) => `${prefix}${Number.isInteger(v) ? v.toLocaleString("en-GB") : v.toFixed(1)}${suffix}`;
   // Axis labels stay short: 44016 -> 44k (unless the series already has a unit).
   const tick = (v: number) =>
@@ -76,6 +79,26 @@ function AreaChart({
 
   // The y-axis column fits its longest label ("81/100", "€1.2M"), at least the kit's 40px.
   const axis = Math.max(40, Math.ceil(Math.max(...ticks.map((t) => tick(Math.round(t)).length)) * 6.8) + 8);
+
+  // The x-axis shows every nth label, n set by the room each point has against the longest label
+  // (11px mono, about 6.8px a character, plus a gap), so labels never touch at any width.
+  const xAxisRef = React.useRef<HTMLDivElement>(null);
+  const [xAxisWidth, setXAxisWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = xAxisRef.current;
+    if (!el) return;
+    const measure = () => setXAxisWidth(el.clientWidth);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [empty]);
+  const labelWidth = Math.max(0, ...data.map((d) => d.label.length)) * 6.8 + 16;
+  const pointGap = xAxisWidth / Math.max(1, data.length - 1);
+  // Before the first measure, a safe guess: about six labels.
+  const every = xAxisWidth ? Math.max(1, Math.ceil(labelWidth / pointGap)) : Math.max(1, Math.ceil(data.length / 6));
+  // Counted back from the last point, so the latest always has its label.
+  const labelled = (i: number) => (data.length - 1 - i) % every === 0;
 
   // No points (yet): the chart's space, so the card keeps its shape.
   if (empty) return <div data-slot="area-chart" className={cn(fill && "flex-1", className)} style={{ minHeight: height }} />;
@@ -123,7 +146,7 @@ function AreaChart({
             className="pointer-events-none absolute left-0 -translate-y-1/2 font-mono text-[11px] text-muted-foreground"
             style={{ top: `${(0.25 + i * 0.25) * 100}%` }}
           >
-            {tick(Math.round(t))}
+            {tick(+t.toFixed(places))}
           </span>
         ))}
         <div
@@ -249,12 +272,21 @@ function AreaChart({
       </div>
 
       {/* x-axis + legend */}
-      <div className="flex justify-between font-mono text-[11px] uppercase text-muted-foreground" style={{ paddingLeft: axis }}>
-        {data.map((d, i) => (
-          <span key={i} className={cn(i % 2 === 1 && "@max-sm:hidden")}>
-            {d.label}
-          </span>
-        ))}
+      <div aria-hidden="true" style={{ paddingLeft: axis }}>
+        {/* Each label under its own point: the first starts at the edge, the last ends at it, the rest are centred. */}
+        <div ref={xAxisRef} className="relative h-4 font-mono text-[11px] uppercase text-muted-foreground">
+          {data.map((d, i) =>
+            labelled(i) ? (
+              <span
+                key={i}
+                className={cn("absolute top-0 whitespace-nowrap", i === 0 ? "" : i === data.length - 1 ? "-translate-x-full" : "-translate-x-1/2")}
+                style={{ left: `${(x(i) / W) * 100}%` }}
+              >
+                {d.label}
+              </span>
+            ) : null,
+          )}
+        </div>
       </div>
       {compare && (
         <div className="flex items-center gap-4 text-xs text-muted-foreground" style={{ paddingLeft: axis }}>

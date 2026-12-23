@@ -22,6 +22,8 @@ export interface CommandItem {
   kbd?: string;
   /** Arbitrary payload — usually a route href. */
   value: string;
+  /** Other words it's found by ("dark mode" for Appearance), searched with the label and group. */
+  keywords?: string;
 }
 
 interface CommandPaletteProps {
@@ -45,8 +47,9 @@ function CommandPalette({
   const [active, setActive] = React.useState(0);
 
   const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
+    // Every word typed must appear in the label, its keywords or its group ("dark theme" finds Appearance).
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return words.length ? items.filter((i) => words.every((w) => `${i.label} ${i.keywords ?? ""} ${i.group}`.toLowerCase().includes(w))) : items;
   }, [items, query]);
 
   // Start fresh each time the palette opens (adjusted during render, not in

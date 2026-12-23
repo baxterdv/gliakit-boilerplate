@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   ArrowDownRight,
   ArrowRight,
-  ArrowUp,
   ArrowUpRight,
   Bell,
   MapPin,
@@ -13,11 +12,11 @@ import {
   Search,
   ShoppingBag,
   BarChart3,
-  Crop,
   Minus,
   Upload,
   WandSparkles,
   BookOpen,
+  ChevronLeft,
   ChevronRight,
   FolderKanban,
   ListChecks,
@@ -26,6 +25,12 @@ import {
   Target,
   Clapperboard,
   Film,
+  AudioLines,
+  Mic,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Type,
   Image as ImageIcon,
   Layers,
   Palette,
@@ -73,6 +78,7 @@ import {
   Activity,
   Server,
   TriangleAlert,
+  Hash,
   GitCommitHorizontal,
   Terminal,
   Globe,
@@ -92,7 +98,6 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Alert } from "@/components/ui/alert";
 import { AreaChart } from "@/components/ui/area-chart";
 import {
   AlertDialog,
@@ -103,7 +108,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { BrandArt } from "@/components/ui/brand-art";
+import { BrandArt } from "@/components/ui/brand-pictures";
 import { openCommandPalette } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
@@ -166,6 +171,7 @@ import {
   SlotButton,
   SlotLink,
   usePageTabs,
+  usePhoneApp,
   useSearchable,
   useSectionWiring,
   useSlot,
@@ -309,6 +315,10 @@ function HeaderTab({ value, slot }: { value: string; slot: string }) {
   );
 }
 
+/** A phone app's back button: round, like its top row's. */
+const PHONE_BACK =
+  "inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_4px_12px_-6px_rgb(0_0_0/0.12)] transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-5";
+
 function PageHeaderBlock({
   variant = "default",
   eyebrow,
@@ -345,9 +355,26 @@ function PageHeaderBlock({
   const tabRow = tabs?.length ? <HeaderTabs tabs={tabs} /> : null;
   // The crumbs go back where "back" is wired (a record page's parent list).
   const back = useSlot("back");
-  const crumbs = breadcrumb?.length ? (
-    <Breadcrumb items={[...breadcrumb.map((label) => ({ label, ...(back.overlay === undefined && back.target !== undefined ? back.props : {}) })), { label: title }]} className="mb-2" />
-  ) : null;
+  const phoneApp = usePhoneApp();
+  const backTo = back.overlay === undefined && back.target !== undefined ? back.props : null;
+  const parent = breadcrumb?.at(-1);
+  // A phone app's page under a tab: a round back button where the crumbs would be (it goes where "back" is wired,
+  // else back in the history).
+  const crumbs = !breadcrumb?.length ? null : phoneApp ? (
+    <div data-phone-back="" className="mb-3 pt-1">
+      {backTo ? (
+        <a {...backTo} aria-label={`Back to ${parent}`} className={PHONE_BACK}>
+          <ChevronLeft aria-hidden="true" />
+        </a>
+      ) : (
+        <button type="button" aria-label={`Back to ${parent}`} onClick={() => window.history.back()} className={PHONE_BACK}>
+          <ChevronLeft aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  ) : (
+    <Breadcrumb items={[...breadcrumb.map((label) => ({ label, ...(backTo ?? {}) })), { label: title }]} className="mb-2" />
+  );
   const rangePicker = range ? <DateRangePicker defaultLabel={range} comparable className="w-auto" /> : null;
   const dateChip = date && (
     <span className="flex h-control items-center gap-2 rounded-md border border-border bg-card px-3 text-xs text-foreground">
@@ -374,7 +401,7 @@ function PageHeaderBlock({
           {eyebrow && <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>}
           <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance @3xl:text-5xl">
             {before}
-            {word && <span className="bg-[image:var(--gradient-signal)] bg-clip-text text-transparent">{word}</span>}
+            {word && <span data-accent="" className="bg-[image:var(--gradient-signal)] bg-clip-text text-transparent">{word}</span>}
             {after}
           </h1>
           {description && <p className="max-w-lg text-base text-muted-foreground">{description}</p>}
@@ -413,7 +440,7 @@ function PageHeaderBlock({
           {eyebrow && <p className="text-sm font-medium tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</p>}
           <h1 className="font-heading text-4xl leading-[1.05] font-bold tracking-tight text-balance @3xl:text-5xl">
             {before}
-            {word && <span className="text-primary-ink">{word}</span>}
+            {word && <span data-accent="" className="text-primary-ink">{word}</span>}
             {after}
           </h1>
           {description && <p className="max-w-md text-base text-muted-foreground">{description}</p>}
@@ -448,7 +475,7 @@ function PageHeaderBlock({
             {eyebrow && <p className="text-sm text-muted-foreground">{eyebrow}</p>}
             <h1 className="mt-1 font-heading text-4xl leading-[1.04] font-light tracking-[-0.035em] text-balance text-foreground @3xl:text-6xl">
               {before}
-              {word && <span className="text-muted-foreground">{word}</span>}
+              {word && <span data-accent="" className="text-muted-foreground">{word}</span>}
               {after}
             </h1>
             {description && (
@@ -482,7 +509,9 @@ function PageHeaderBlock({
         <div className="min-w-0 @2xl:flex-1">
           {crumbs}
           {eyebrow && <p className="text-base text-muted-foreground">{eyebrow}</p>}
-          <h1 className="mt-1 font-heading text-4xl font-bold tracking-tight text-balance text-foreground @3xl:text-5xl">{title}</h1>
+          <h1 className="mt-1 font-heading text-4xl font-bold tracking-tight text-balance text-foreground @3xl:text-5xl">
+            <AccentTitle title={title} highlight={highlight} />
+          </h1>
           {description && <p className="mt-2 text-sm text-muted-foreground">{description}</p>}
         </div>
         {(dateChip || rangePicker || primaryAction || secondaryAction) && (
@@ -517,7 +546,9 @@ function PageHeaderBlock({
         {eyebrow && (
           <p className="font-mono text-eyebrow uppercase tracking-[0.2em] text-muted-foreground">{eyebrow}</p>
         )}
-        <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-balance text-foreground">{title}</h1>
+        <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-balance text-foreground">
+          <AccentTitle title={title} highlight={highlight} />
+        </h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {(dateChip || rangePicker || primaryAction || secondaryAction) && (
@@ -567,7 +598,9 @@ function PageHeaderBlock({
         <div className="min-w-0 px-6 py-7">
           {crumbs}
           {eyebrow && <p className="font-mono text-eyebrow uppercase tracking-[0.2em] text-muted-foreground">{eyebrow}</p>}
-          <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-balance text-foreground">{title}</h1>
+          <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight text-balance text-foreground">
+          <AccentTitle title={title} highlight={highlight} />
+        </h1>
           {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
           {(dateChip || rangePicker || primaryAction || secondaryAction) && (
             <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -653,17 +686,19 @@ const STAT_ICONS: [RegExp, React.ComponentType<{ className?: string }>][] = [
   [/task|todo|done|complet|check/i, SquareCheck],
   [/project|board/i, FolderOpen],
   [/focus|session/i, Clock],
-  [/productiv|velocity|score|efficien/i, TrendingUp],
+  [/productiv|velocity|score|efficien|growth/i, TrendingUp],
+  [/attention|alert|issue|overdue|urgent|risk|flag/i, TriangleAlert],
   [/cartoon|image|photo|gallery|picture|drawing|design/i, ImageIcon],
   [/character|user|people|person|customer|member|patient|client|student|team/i, User],
   [/star|rating|review|favou?rite|like|badge|reward/i, Star],
   [/minute|hour|time|duration|watch/i, Timer],
-  [/revenue|sales|mrr|arr|income|spend|cost|price|€|\$/i, Wallet],
+  [/revenue|sales|mrr|arr|income|spen[dt]|cost|price|budget|paid|owed|invoice|€|\$/i, Wallet],
   [/stor(y|ies)|book|chapter|lesson|course/i, BookOpen],
   [/video|animation|episode|film/i, Clapperboard],
 ];
 
-const statIcon = (label: string) => STAT_ICONS.find(([re]) => re.test(label))?.[1] ?? TrendingUp;
+// A label it can't read gets a neutral mark: a rising arrow would claim a trend the figure doesn't have.
+const statIcon = (label: string) => STAT_ICONS.find(([re]) => re.test(label))?.[1] ?? Hash;
 
 /**
  * A stat panel's accent, by position: the brand, the accent (the chart lead), the two blended,
@@ -951,7 +986,7 @@ type AreaView = {
   markers?: { index: number; label: string }[];
 };
 
-type BarVariant = "default" | "stacked" | "diverging" | "focus" | "capsule" | "combo";
+type BarVariant = "default" | "stacked" | "diverging" | "focus" | "capsule" | "combo" | "dots" | "waterfall";
 
 /** One tab of a bar chart card with views: its own bars, series and variant. */
 type BarView = {
@@ -987,7 +1022,9 @@ function SpotBars({
   const max = Math.max(1, ...values);
   const [picked, setPicked] = React.useState(focus ?? values.length - 1);
   const on = Math.min(Math.max(0, picked), values.length - 1);
-  const fmt = (v: number) => `${prefix}${v >= 1e4 ? `${Math.round(v / 1000)}k` : v.toLocaleString("en-GB")}${suffix}`;
+  // A unit that's a word ("seated", "guests") is set apart by a space; "%", "k" or "h" stay attached.
+  const unit = /^[a-z]{3,}/i.test(suffix) ? ` ${suffix}` : suffix;
+  const fmt = (v: number) => `${prefix}${v >= 1e4 ? `${Math.round(v / 1000)}k` : v.toLocaleString("en-GB")}${unit}`;
   return (
     <div data-slot="spot-bars" className="flex flex-1 flex-col gap-2">
       <div role="group" aria-label="Bars, pick one to focus it" className="flex flex-1 items-stretch gap-1.5 pt-8 @md:gap-2.5" style={{ minHeight: 184 }}>
@@ -1017,7 +1054,7 @@ function SpotBars({
                 />
                 {focused && (
                   <span
-                    className="absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-background tabular-nums"
+                    className="absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-[color:var(--card)] tabular-nums"
                     style={{ bottom: `calc(${h}% + 6px)` }}
                   >
                     {fmt(v)}
@@ -1031,10 +1068,177 @@ function SpotBars({
       <div aria-hidden="true" className="flex gap-1.5 font-mono text-[10px] uppercase text-muted-foreground @md:gap-2.5">
         {data.map((d, i) => (
           <span key={i} className="flex min-w-0 flex-1 justify-center">
-            <span className={cn("truncate rounded-full px-1.5 py-0.5", i === on && "bg-foreground text-background")}>{d.label}</span>
+            <span className={cn("truncate rounded-full px-1.5 py-0.5", i === on && "bg-foreground text-[color:var(--card)]")}>{d.label}</span>
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A compact figure for chart labels: "38.6k", "1.2M", "940". */
+function compactFigure(v: number) {
+  const a = Math.abs(v);
+  const s = a >= 1e6 ? `${+(a / 1e6).toFixed(1)}M` : a >= 1e4 ? `${Math.round(a / 1000)}k` : a >= 1e3 ? `${+(a / 1000).toFixed(1)}k` : `${+a.toFixed(1)}`;
+  return s;
+}
+
+/** A chart's period labels, thinned to about eight when there are many (daily bars), the focused one always shown. */
+function ColumnLabels({ labels, on, gap }: { labels: string[]; on: number; gap: string }) {
+  const every = Math.max(1, Math.ceil(labels.length / 8));
+  return (
+    <div aria-hidden="true" className={cn("flex font-mono text-[10px] uppercase text-muted-foreground", gap)}>
+      {labels.map((l, i) => (
+        <span key={i} className="flex min-w-0 flex-1 justify-center">
+          {/* Shown labels may run wider than their column: the thinned-out neighbours leave them room. */}
+          {(i === on || (i % every === 0 && Math.abs(i - on) >= every)) && <span className={cn("rounded-full px-1.5 py-0.5 whitespace-nowrap", i === on && "bg-foreground text-[color:var(--card)]")}>{l}</span>}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A dot-matrix column chart: each period a column of dots lit to its value,
+ * the tall columns glowing in the accent and the low ones grey, so the peaks
+ * read at a glance; the unlit dots stay as a faint grid. The focused column
+ * (the peak when left out) carries its value in a pill; a click moves it.
+ * One value per bar; several series sum.
+ */
+function DotColumns({
+  data,
+  prefix = "",
+  suffix = "",
+  focus,
+}: {
+  data: { label: string; value?: number; values?: number[] }[];
+  prefix?: string;
+  suffix?: string;
+  focus?: number;
+}) {
+  const values = data.map((d) => Math.max(0, (d.values ?? [d.value ?? 0]).reduce((a, v) => a + v, 0)));
+  const max = Math.max(1, ...values);
+  const ROWS = 12;
+  const [picked, setPicked] = React.useState(focus ?? values.indexOf(Math.max(...values)));
+  const on = Math.min(Math.max(0, picked), values.length - 1);
+  const unit = /^[a-z]{3,}/i.test(suffix) ? ` ${suffix}` : suffix;
+  const fmt = (v: number) => `${prefix}${v >= 1e4 ? compactFigure(v) : v.toLocaleString("en-GB")}${unit}`;
+  const gap = values.length > 16 ? "gap-0.5 @md:gap-1" : "gap-1 @md:gap-2";
+  return (
+    <div data-slot="dot-columns" className="flex flex-1 flex-col gap-2">
+      <div role="group" aria-label="Columns, pick one to focus it" className={cn("flex flex-1 items-stretch pt-8", gap)} style={{ minHeight: 184 }}>
+        {values.map((v, i) => {
+          const focused = i === on;
+          const lit = v > 0 ? Math.max(1, Math.round((v / max) * ROWS)) : 0;
+          // How much of the accent a lit dot takes: the column's height, rising up the column.
+          const heat = v / max;
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={focused}
+              aria-label={`${data[i].label}: ${fmt(v)}`}
+              onClick={() => setPicked(i)}
+              className="relative flex min-w-0 flex-1 cursor-pointer flex-col-reverse items-center justify-between rounded-md py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {Array.from({ length: ROWS }, (_, r) => {
+                const mix = focused ? 100 : Math.round(heat * heat * (55 + (r / ROWS) * 45));
+                return (
+                  <span
+                    key={r}
+                    aria-hidden="true"
+                    className="aspect-square w-full max-w-2.5 shrink-0 rounded-full transition-colors duration-300"
+                    style={{
+                      background:
+                        r < lit
+                          ? `color-mix(in oklch, var(--highlight, var(--primary)) ${mix}%, color-mix(in oklch, var(--foreground) 32%, transparent))`
+                          : "color-mix(in oklch, var(--foreground) 7%, transparent)",
+                    }}
+                  />
+                );
+              })}
+              {focused && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-1/2 -translate-x-1/2 rounded-full bg-foreground px-2 py-0.5 font-mono text-[11px] whitespace-nowrap text-[color:var(--card)] tabular-nums"
+                  style={{ bottom: `calc(${(lit / ROWS) * 100}% + 6px)` }}
+                >
+                  {fmt(v)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <ColumnLabels labels={data.map((d) => d.label)} on={on} gap={gap} />
+    </div>
+  );
+}
+
+/**
+ * A waterfall: how a start becomes a result, step by step. Each bar floats
+ * from the running total, gains in green and losses in red with their signed
+ * value above, joined by dashed steps, and the last column is the total in
+ * ink. Signs are written out, so colour is never the only cue.
+ */
+function Waterfall({
+  data,
+  prefix = "",
+  suffix = "",
+  totalLabel = "Net",
+}: {
+  data: { label: string; value?: number; values?: number[] }[];
+  prefix?: string;
+  suffix?: string;
+  totalLabel?: string;
+}) {
+  const steps = data.map((d) => (d.values ?? [d.value ?? 0]).reduce((a, v) => a + v, 0));
+  // Each step starts where the ones before it left the total.
+  const ends = steps.map((_, i) => steps.slice(0, i + 1).reduce((a, v) => a + v, 0));
+  const net = ends.at(-1) ?? 0;
+  const cols = [
+    ...steps.map((value, i) => ({ label: data[i].label, value, from: ends[i] - value, to: ends[i], total: false })),
+    { label: totalLabel, value: net, from: 0, to: net, total: true },
+  ];
+  const lo = Math.min(0, ...cols.map((c) => Math.min(c.from, c.to)));
+  const hi = Math.max(0, ...cols.map((c) => Math.max(c.from, c.to)));
+  const span = hi - lo || 1;
+  const y = (v: number) => ((hi - v) / span) * 100;
+  const fmt = (v: number, signed: boolean) => `${signed ? (v < 0 ? "−" : "+") : v < 0 ? "−" : ""}${prefix}${compactFigure(v)}${suffix}`;
+  const gap = cols.length > 9 ? "gap-1.5" : "gap-2.5 @md:gap-4";
+  return (
+    <div data-slot="waterfall" className="flex flex-1 flex-col gap-2">
+      <ul className="sr-only">
+        {cols.map((c, i) => (
+          <li key={i}>
+            {c.label}: {fmt(c.value, !c.total)}
+          </li>
+        ))}
+      </ul>
+      <div aria-hidden="true" className={cn("relative flex flex-1 items-stretch pt-6", gap)} style={{ minHeight: 184 }}>
+        {lo < 0 && <span className="absolute inset-x-0 border-t border-foreground/25" style={{ top: `calc(1.5rem + (100% - 1.5rem) * ${y(0) / 100})` }} />}
+        {cols.map((c, i) => {
+          const top = y(Math.max(c.from, c.to));
+          const height = Math.max(1.2, (Math.abs(c.to - c.from) / span) * 100);
+          const next = cols[i + 1];
+          return (
+            <div key={i} className="relative min-w-0 flex-1">
+              <span
+                className={cn("absolute inset-x-0 mx-auto max-w-14 rounded-md", c.total ? "bg-foreground" : c.value < 0 ? "bg-destructive" : "bg-diff-add")}
+                style={{ top: `${top}%`, height: `${height}%` }}
+              />
+              <span
+                className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-full pb-1 font-mono text-[10.5px] whitespace-nowrap tabular-nums @md:text-[11px]", c.total ? "font-semibold text-foreground" : c.value < 0 ? "text-destructive" : "text-diff-add")}
+                style={{ top: `${top}%` }}
+              >
+                {fmt(c.value, !c.total)}
+              </span>
+              {next && !next.total && <span className="absolute left-1/2 w-[calc(100%+0.75rem)] border-t border-dashed border-foreground/30" style={{ top: `${y(c.to)}%` }} />}
+            </div>
+          );
+        })}
+      </div>
+      <ColumnLabels labels={cols.map((c) => c.label)} on={cols.length - 1} gap={gap} />
     </div>
   );
 }
@@ -1054,15 +1258,58 @@ function ViewTabs({ views, onChange, label }: { views: string[]; onChange: (v: s
   );
 }
 
-/** A status as a dot and its words: the words carry the meaning, the dot's colour only backs it. */
-function Status({ label }: { label: string }) {
-  const tone: string = statusTone(label);
-  const dot = tone === "success" ? "bg-diff-add" : tone === "warning" ? "bg-warning" : tone === "error" ? "bg-destructive" : tone === "neutral" ? "bg-muted-foreground/50" : "bg-primary-mark";
+type Notice = { name: string; action: string; time: string; detail?: string; group?: string; unread?: boolean };
+
+/**
+ * A notification centre: what happened, grouped by when, each with an icon
+ * for its kind, the unread ones marked by a dot and bolder text (and said
+ * for screen readers), and one button to mark them all read.
+ */
+function NotificationList({ title, items, linkLabel }: { title: string; items: Notice[]; linkLabel?: string }) {
+  const [read, setRead] = React.useState(false);
+  const unread = read ? 0 : items.filter((it) => it.unread).length;
   return (
-    <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", dot)} />
-      {label}
-    </span>
+    <Card className="flex h-full flex-col">
+      <BlockHeader title={title}>
+        <span className="ml-auto flex items-center gap-3">
+          {unread > 0 && <span className="rounded-full bg-primary/12 px-2 py-0.5 font-mono text-[11px] text-primary-ink tabular-nums">{unread} new</span>}
+          <Button size="sm" variant="ghost" disabled={unread === 0} onClick={() => setRead(true)}>
+            {linkLabel ?? "Mark all read"}
+          </Button>
+        </span>
+      </BlockHeader>
+      <CardContent className="flex-1">
+        <ul className="flex flex-col">
+          {items.map((it, i) => {
+            const kind = eventKind(`${it.action} ${it.detail ?? ""}`);
+            const fresh = it.unread && !read;
+            return (
+              <React.Fragment key={i}>
+                {startsGroup(items, i) && (
+                  <li className={cn("pb-1.5", i > 0 && "pt-4")}>
+                    <GroupHeading label={it.group!} count={groupSize(items, i)} />
+                  </li>
+                )}
+                <li className="flex items-start gap-3 border-t border-border py-3 first:border-t-0">
+                  <span aria-hidden="true" className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-full", kind ? kind.className : "bg-muted text-muted-foreground")}>
+                    {kind ? <kind.Icon className="size-4" /> : <Bell className="size-4" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-sm text-pretty", fresh ? "text-foreground" : "text-muted-foreground")}>
+                      <span className={cn("text-foreground", fresh ? "font-semibold" : "font-medium")}>{it.name}</span> {it.action}
+                      {fresh && <span className="sr-only"> (unread)</span>}
+                    </p>
+                    {it.detail && <p className="mt-0.5 text-xs text-pretty text-muted-foreground">{it.detail}</p>}
+                    <p className="mt-1 font-mono text-[11px] text-muted-foreground">{it.time}</p>
+                  </div>
+                  {fresh && <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-primary-mark" />}
+                </li>
+              </React.Fragment>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1280,6 +1527,11 @@ function Podium({ title, description, items, linkLabel }: { title: string; descr
 
 type BaseProps<T extends (props: never) => unknown, Extra> = Omit<Parameters<T>[0], "variant"> & { variant?: string } & Extra;
 
+function ActivityListCard({ variant, ...props }: BaseProps<typeof ActivityListCardBase, { items: Notice[] }>) {
+  if (variant === "notifications") return <NotificationList title={props.title} items={props.items} linkLabel={props.linkLabel} />;
+  return <ActivityListCardBase {...props} variant={variant === "timeline" || variant === "log" ? variant : "list"} />;
+}
+
 function KeyValueCard({ variant, lines, sums, ...props }: BaseProps<typeof KeyValueCardBase, { lines?: DocLine[]; sums?: { label: string; value: string }[] }>) {
   if (variant === "document" && lines && lines.length > 0) return <DocumentCard title={props.title} description={props.description} items={props.items} lines={lines} sums={sums} action={props.action} linkLabel={props.linkLabel} />;
   return <KeyValueCardBase {...props} variant={variant === "grid" || variant === "properties" || variant === "methods" ? variant : "list"} />;
@@ -1307,13 +1559,16 @@ const ramp = (series: number) => (series > 3 ? { "data-series-ramp": "" } : {});
 
 const PLOT_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
-const plotNum = (v: number) => (Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(1)}k` : `${+v.toFixed(Math.abs(v) < 10 && v % 1 ? 1 : 0)}`);
+const plotNum = (v: number) => (Math.abs(v) >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${+(v / 1e3).toFixed(1)}k` : `${+v.toFixed(Math.abs(v) < 10 ? 2 : Math.abs(v) < 100 ? 1 : 0)}`);
 
-/** The axis top for a largest value: the next 1, 2, 2.5, 5 or 10 times a power of ten. */
+/**
+ * The axis top for a largest value: the next step of a scale whose half and quarters are round too (24 -> 18, 12,
+ * 6), since the plot labels four gridlines. A top of 25 put "19, 13, 6" beside lines at 18.75, 12.5 and 6.25.
+ */
 function niceTop(v: number) {
   const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-9))));
   const f = v / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  return ([1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8].find((m) => f <= m + 1e-9) ?? 12) * p;
 }
 
 type PlotSeries = { label: string; values: number[] };
@@ -1386,7 +1641,8 @@ function PlotChart({
       : mode === "scatter"
         ? []
         : series.map((s, k) => ({ label: s.label, color: PLOT_COLORS[k % 5], square: mode === "stacked" }));
-  const axis = "2.75rem";
+  // The axis column fits its longest label ("US$12.5k", "2.4k pts"), at least 2.75rem: a fixed width let a long one run into the plot.
+  const axis = `${Math.max(2.75, (Math.max(...[1, 0.75, 0.5, 0.25].map((f) => fmt(top * f).length)) * 6.8 + 8) / 16).toFixed(2)}rem`;
   return (
     <div data-slot="plot-chart" className="relative flex flex-1 flex-col gap-2">
       {/* For screen readers. The wrapper is what's hidden: a table ignores sr-only's 1px width, and four series made it wider than a phone. */}
@@ -1672,13 +1928,17 @@ function BarChartCard({
   line,
   lineLabel,
   lineSuffix,
+  totalLabel,
 }: {
   /**
    * stacked: the series on top of each other. diverging: positives up, negatives down (in and out).
    * focus: one bar solid and labelled, the rest neutral. capsule: bars rising in full-height tracks.
    * combo: the bars with a line over them on its own scale (volume and a rate).
+   * dots: a dot-matrix column per bar, the peaks glowing. waterfall: signed steps from a start to a total.
    */
   variant?: BarVariant;
+  /** waterfall: the name of the closing total column ("Net"). */
+  totalLabel?: string;
   /** combo: one value per bar for the line, its name and its unit ("%"). */
   line?: number[];
   lineLabel?: string;
@@ -1700,12 +1960,16 @@ function BarChartCard({
 }) {
   const [picked, setRange] = React.useState(ranges?.[0] ?? "");
   const [viewPicked, setView] = React.useState(views?.[0]?.label ?? "");
+  // Only the dot-matrix chart takes a month of days; the others show the last 12 periods.
+  // How many earlier periods that leaves out, so a combo's line keeps to the same ones as its bars.
+  const dropped = variant !== "dots" ? Math.max(0, given.length - 12) : 0;
+  if (variant !== "dots") given = given.slice(-12);
   if (variant === "combo" && line && line.length > 1) {
     return (
       <Card className="@container flex h-full flex-col">
         <CardHeader title={title} description={description} />
         <CardContent className="flex flex-1 flex-col">
-          <PlotChart mode="combo" title={title} labels={given.map((b) => b.label)} bars={given.map((b) => b.value ?? b.values?.[0] ?? 0)} line={line.slice(0, given.length)} barLabel={series?.[0]} lineLabel={lineLabel} lineSuffix={lineSuffix} prefix={prefix} suffix={suffix} />
+          <PlotChart mode="combo" title={title} labels={given.map((b) => b.label)} bars={given.map((b) => b.value ?? b.values?.[0] ?? 0)} line={line.slice(dropped, dropped + given.length)} barLabel={series?.[0]} lineLabel={lineLabel} lineSuffix={lineSuffix} prefix={prefix} suffix={suffix} />
         </CardContent>
       </Card>
     );
@@ -1723,7 +1987,11 @@ function BarChartCard({
           <ViewTabs views={views.map((x) => x.label)} onChange={setView} label={title} />
           <CardContent className="flex flex-1 flex-col">
             <TabsContent value={v.label} className="mt-0 flex flex-1 flex-col">
-              {spot ? (
+              {!vmulti && mode === "dots" ? (
+                <DotColumns data={v.bars} prefix={prefix} suffix={suffix} focus={focus} />
+              ) : mode === "waterfall" ? (
+                <Waterfall data={v.bars} prefix={prefix} suffix={suffix} totalLabel={totalLabel} />
+              ) : spot ? (
                 <SpotBars data={v.bars} capsule={mode === "capsule"} prefix={prefix} suffix={suffix} focus={focus} />
               ) : (
                 <BarChart data={v.bars} series={vmulti ? v.series : undefined} mode={mode === "stacked" || mode === "diverging" ? mode : "grouped"} prefix={prefix} suffix={suffix} fill className="flex-1" />
@@ -1749,7 +2017,11 @@ function BarChartCard({
         <CardHeader title={title} description={description} action={ranges?.length ? <RangeTabs ranges={ranges} onChange={setRange} label={title} /> : undefined} />
         <CardContent className="flex flex-1 flex-col">
           <TabsContent value={range} className="mt-0 flex flex-1 flex-col">
-            {!multi && (variant === "focus" || variant === "capsule") ? (
+            {!multi && variant === "dots" ? (
+              <DotColumns data={bars} prefix={prefix} suffix={suffix} focus={focus} />
+            ) : variant === "waterfall" ? (
+              <Waterfall data={given} prefix={prefix} suffix={suffix} totalLabel={totalLabel} />
+            ) : !multi && (variant === "focus" || variant === "capsule") ? (
               <SpotBars data={bars} capsule={variant === "capsule"} prefix={prefix} suffix={suffix} focus={focus} />
             ) : (
               <BarChart data={bars} series={multi ? series : undefined} mode={variant === "stacked" || variant === "diverging" ? variant : "grouped"} prefix={prefix} suffix={suffix} fill className="flex-1" />
@@ -1993,6 +2265,7 @@ function DataTableCard({
   columns,
   rows: allRows,
   statusColumn,
+  meterColumn,
   tagColumns,
   rowActions,
   actionLabel,
@@ -2001,6 +2274,7 @@ function DataTableCard({
   statusTabs,
   groupBy,
   total,
+  statusCounts,
   bulkActions,
   loadMore = false,
   totals,
@@ -2015,6 +2289,8 @@ function DataTableCard({
   description?: string;
   columns: string[];
   rows: string[][];
+  /** A column of percentages ("87%") drawn as a row of LEDs graded red to green: confidence, health, a score. */
+  meterColumn?: number;
   statusColumn?: number;
   /** Columns whose cells are comma-separated tags. */
   tagColumns?: number[];
@@ -2031,6 +2307,8 @@ function DataTableCard({
   groupBy?: number;
   /** How many records there are in all; the rows are the first page of them. */
   total?: number;
+  /** How many records each status has in all ("Overdue": 8), when the page states it: the status tabs count these. */
+  statusCounts?: Record<string, number>;
   /** What can be done to several selected rows at once ("Archive", "Export"); without them, the bulk-friendly row actions and Export. */
   bulkActions?: string[];
   /** A Load more button under the rows instead of page numbers: feeds, logs, activity. */
@@ -2065,7 +2343,36 @@ function DataTableCard({
   const perPage = Math.max(1, allRows.length);
   const all = Math.max(total ?? perPage, perPage);
   const countOf = (n: number) => Math.max(n, Math.round((n / perPage) * all));
-  const records = countOf(filtered.length);
+  /**
+   * Each status's count in all: what the page states when it states every one, else the rows scaled up to the
+   * total, the rounding given out so the statuses add up to the All count.
+   */
+  const perStatus = (() => {
+    const out = new Map<string, number>();
+    if (!statuses.length) return out;
+    const stated = statusCounts && statuses.every((st) => typeof statusCounts[st] === "number") ? statusCounts : null;
+    if (stated) {
+      for (const st of statuses) out.set(st, Math.max(stated[st], allRows.filter((r) => r[statusColumn!] === st).length));
+      return out;
+    }
+    const shares = statuses.map((st) => {
+      const n = allRows.filter((r) => r[statusColumn!] === st).length;
+      const exact = (n / perPage) * all;
+      return { st, n, base: Math.max(n, Math.floor(exact)), rest: exact - Math.floor(exact) };
+    });
+    // Rows without a status ("–") keep their share outside the tabs.
+    const target = Math.round((shares.reduce((t, x) => t + x.n, 0) / perPage) * all);
+    let left = target - shares.reduce((t, x) => t + x.base, 0);
+    for (const x of [...shares].sort((a, b) => b.rest - a.rest)) {
+      if (left <= 0) break;
+      x.base += 1;
+      left -= 1;
+    }
+    for (const x of shares) out.set(x.st, x.base);
+    return out;
+  })();
+  const allCount = statusCounts && perStatus.size && statuses.every((st) => typeof statusCounts[st] === "number") ? Math.max(all, [...perStatus.values()].reduce((t, n) => t + n, 0)) : all;
+  const records = status === "All" ? countOf(filtered.length) : (perStatus.get(status) ?? countOf(filtered.length));
   const pageCount = Math.max(1, Math.ceil(records / perPage));
   const page = Math.min(pageAsked, pageCount);
   // Another page shows the same records in another order, so paging feels alive (not when grouped: groups keep their order).
@@ -2111,7 +2418,7 @@ function DataTableCard({
       {["All", ...statuses].map((st) => (
         <TabsTrigger key={st} value={st} className="gap-1.5 px-2.5">
           {st}
-          <span className="font-mono text-[11px] text-muted-foreground">{countOf(st === "All" ? allRows.length : allRows.filter((r) => r[statusColumn!] === st).length)}</span>
+          <span className="font-mono text-[11px] text-muted-foreground">{st === "All" ? allCount : (perStatus.get(st) ?? 0)}</span>
         </TabsTrigger>
       ))}
     </TabsList>
@@ -2399,6 +2706,12 @@ function DataTableCard({
                     {i === statusColumn ? (
                       // A status is a word or two; a longer one ends in an ellipsis rather than squeezing the name.
                       <Badge variant={statusTone(cell)} className="max-w-48">{cell}</Badge>
+                    ) : i === meterColumn && /^\d{1,3}(\.\d+)?\s?%$/.test(cell.trim()) ? (
+                      // A confidence or score as LEDs lit to it, the figure beside them.
+                      <span className="flex min-w-36 items-center gap-3">
+                        <LedDots pct={parseFloat(cell) / 100} count={16} className="w-32 shrink-0" />
+                        <span className="font-mono text-xs text-foreground tabular-nums">{cell}</span>
+                      </span>
                     ) : tagColumns?.includes(i) ? (
                       <Tags value={cell} />
                     ) : i === 0 ? (
@@ -2691,6 +3004,138 @@ function TablePages({ from, to, of, noun, page, pageCount, onPage }: { from: num
       <Pagination page={page} pageCount={pageCount} onPageChange={onPage} />
     </div>
   );
+}
+
+function ActivityListCardBase({
+  variant = "list",
+  title,
+  items,
+  linkLabel,
+}: {
+  variant?: "list" | "timeline" | "log";
+  title: string;
+  /** detail = what it was about, on a second line ("Homepage wireframes"); group = a heading it sits under ("Today"). */
+  items: { name: string; action: string; time: string; detail?: string; group?: string }[];
+  linkLabel?: string;
+}) {
+  if (variant === "log") {
+    // A console: one monospace line per event, its time, a level read from the words, the
+    // source and the message; errors and warnings coloured so they stand out in the stream.
+    const level = (it: { action: string; detail?: string }) => {
+      const t = `${it.action} ${it.detail ?? ""}`.toLowerCase();
+      if (/\b(error|fail|failed|failing|crash|down|denied|timeout|5\d\d)\b/.test(t)) return "ERR";
+      if (/\b(warn|warning|retry|retrying|slow|degraded|high|throttl|skipped)\w*/.test(t)) return "WARN";
+      return "INFO";
+    };
+    const LEVEL = { ERR: "text-destructive", WARN: "text-warning-foreground", INFO: "text-muted-foreground" } as const;
+    return (
+      // The console fills the card, so beside a taller card it runs to the bottom instead of leaving a gap.
+      <Card className="@container flex h-full flex-col">
+        {linkLabel ? <BlockHeader title={title} linkLabel={linkLabel} /> : <CardHeader title={title} />}
+        <CardContent className="flex flex-1 flex-col">
+          {/* One grid for every line (each row a subgrid), so the time column is as wide as the widest time and a
+              wrapped message lines up under its own first line, not under the next column. */}
+          <ol className="grid flex-1 grid-cols-[auto_auto_minmax(0,1fr)] content-start gap-x-2.5 gap-y-1 overflow-hidden rounded-md border border-border bg-muted/40 p-3 font-mono text-xs leading-relaxed">
+            {items.map((it, i) => {
+              const lv = level(it);
+              return (
+                <li key={i} className={cn("col-span-3 grid grid-cols-subgrid rounded-sm px-1", lv === "ERR" && "bg-destructive/10")}>
+                  <span className="text-muted-foreground tabular-nums whitespace-nowrap">{it.time}</span>
+                  <span className={cn("font-semibold", LEVEL[lv])}>{lv}</span>
+                  {/* In a narrow card the message takes its own line under the time and level, not a 50px column beside them. */}
+                  <span className="col-span-3 min-w-0 break-words text-foreground @sm:col-span-1">
+                    <span className="text-primary-ink">{it.name}</span> {it.action}
+                    {it.detail && <span className="text-muted-foreground"> · {it.detail}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </CardContent>
+      </Card>
+    );
+  }
+  return (
+    // Beside a taller card the events share the height (each keeps its place at the top of its share), so there's no empty band.
+    <Card className="flex h-full flex-col">
+      {linkLabel ? <BlockHeader title={title} linkLabel={linkLabel} /> : <CardHeader title={title} />}
+      {variant === "timeline" ? (
+        <CardContent className="flex flex-1 flex-col">
+          {/* The line is a 1px rule at the list's left edge, and each dot is centred on that edge
+              (minus the list's own padding), so they line up at every density and border width. */}
+          <ol className="relative ml-1.5 flex flex-1 flex-col gap-5 pl-5 before:absolute before:top-2 before:bottom-2 before:left-0 before:w-px before:bg-border">
+            {items.map((it, i) => (
+              <li key={i} className="relative grow last:grow-0">
+                {startsGroup(items, i) && <GroupHeading label={it.group!} count={groupSize(items, i)} className="mb-3" />}
+                {/* The dot sits beside the item itself, not beside a group heading above it. */}
+                <div className="relative">
+                  {(() => {
+                    // What happened, read from its words, as an icon on the line: done, failed, started, forecast, updated.
+                    // An event that says none of those keeps the plain dot.
+                    const kind = eventKind(`${it.action} ${it.detail ?? ""}`);
+                    return kind ? (
+                      <span aria-hidden="true" className={cn("absolute top-[0.625rem] left-[calc(var(--spacing)*-5+0.5px)] grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full ring-4 ring-card", kind.className)}>
+                        <kind.Icon className="size-3.5" />
+                      </span>
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute top-[0.625rem] left-[calc(var(--spacing)*-5+0.5px)] size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-card",
+                          i === 0 ? "bg-primary-mark" : "bg-muted-foreground/40",
+                        )}
+                      />
+                    );
+                  })()}
+                  <div className="flex items-baseline gap-3">
+                    <p className="min-w-0 flex-1 text-sm text-pretty text-muted-foreground">
+                      <span className="font-medium text-foreground">{it.name}</span> {it.action}
+                    </p>
+                    <span className="shrink-0 font-mono text-[11px] whitespace-nowrap text-muted-foreground">{it.time}</span>
+                  </div>
+                  {it.detail && <p className="mt-0.5 text-xs text-pretty text-muted-foreground">{it.detail}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      ) : (
+        <CardContent className="flex flex-1 flex-col gap-4">
+          {items.map((it, i) => (
+            <React.Fragment key={i}>
+            {startsGroup(items, i) && <GroupHeading label={it.group!} count={groupSize(items, i)} className={i > 0 ? "mt-1" : undefined} />}
+            <div className={cn("flex grow gap-3", it.detail ? "items-start" : "items-center")}>
+              <Avatar name={it.name} size="sm" />
+              <div className="min-w-0 flex-1">
+                <p className={cn("text-muted-foreground", it.detail ? "text-[13px] leading-snug" : "truncate text-sm")}>
+                  <span className="font-medium text-foreground">{it.name}</span> {it.action}
+                </p>
+                {it.detail && <p className="mt-0.5 truncate text-xs text-muted-foreground">{it.detail}</p>}
+              </div>
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{it.time}</span>
+            </div>
+            </React.Fragment>
+          ))}
+        </CardContent>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * A timeline event's kind, from its own words: an icon on a soft fill of its
+ * meaning colour (the icon carries the meaning, the colour only backs it).
+ * Null when the words name none of these.
+ */
+function eventKind(text: string): { Icon: typeof Check; className: string } | null {
+  const t = text.toLowerCase();
+  if (/\b(fail|error|declin|reject|block|overdue|breach|denied|crash)/.test(t)) return { Icon: X, className: "bg-[color-mix(in_oklch,var(--destructive)_16%,var(--card))] text-destructive" };
+  if (/\b(warn|delay|at risk|pending|waiting|expir|retry)/.test(t)) return { Icon: TriangleAlert, className: "bg-[color-mix(in_oklch,var(--warning)_18%,var(--card))] text-warning-foreground" };
+  if (/\b(complet|success|approv|paid|resolv|synchroni[sz]|synced|reconcil|passed|merged|shipped|deliver|closed|signed|confirm)/.test(t)) return { Icon: Check, className: "bg-[color-mix(in_oklch,var(--diff-add)_16%,var(--card))] text-diff-add" };
+  if (/\b(generat|predict|forecast|report|analy[sz]|insight|scor)/.test(t)) return { Icon: TrendingUp, className: "bg-[color-mix(in_oklch,var(--primary)_16%,var(--card))] text-primary-ink" };
+  if (/\b(activat|start|launch|running|enabl|trigger|deploy|publish|sent|schedul)/.test(t)) return { Icon: Play, className: "bg-[color-mix(in_oklch,var(--primary)_16%,var(--card))] text-primary-ink" };
+  if (/\b(updat|retrain|refresh|sync|import|upload|renew|migrat|roll)/.test(t)) return { Icon: RefreshCw, className: "bg-muted text-foreground" };
+  return null;
 }
 
 /**
@@ -3361,14 +3806,93 @@ function AttentionListCard({
   items,
   linkLabel,
 }: {
-  variant?: "default" | "actions";
+  variant?: "default" | "actions" | "approvals";
   title: string;
-  /** impact = what acting on it is expected to bring ("+24% revenue"), shown as a badge (the actions variant). */
-  items: { tone: Tone; title: string; text?: string; linkLabel?: string; impact?: string }[];
+  /**
+   * impact = what acting on it is expected to bring ("+24% revenue"), shown as a badge (the actions variant).
+   * approvals: agent = who proposes it ("Route agent"), time = when ("2m ago"), due = by when it needs an answer
+   * ("Due 7:10 AM"), facts = 2-3 figures it changes ({ label: "ETA", value: "1:36 PM", note: "38 min sooner" }),
+   * secondary = a quieter second action ("Edit").
+   */
+  items: {
+    tone: Tone;
+    title: string;
+    text?: string;
+    linkLabel?: string;
+    impact?: string;
+    agent?: string;
+    time?: string;
+    due?: string;
+    facts?: { label: string; value: string; note?: string }[];
+    secondary?: string;
+  }[];
   linkLabel?: string;
 }) {
   const urgent = items.filter((it) => it.tone === "error").length;
   const warnings = items.filter((it) => it.tone === "warning").length;
+  if (variant === "approvals") {
+    // An agent's proposals waiting for a person: who and when, the change, the figures it moves, the reason, and the
+    // decision. The most urgent one leads in the accent's outline; the rest are quiet.
+    return (
+      <Card className="@container flex h-full flex-col">
+        <BlockHeader title={title} linkLabel={linkLabel} />
+        <CardContent className="flex flex-1 flex-col gap-3">
+          {items.map((it, i) => {
+            const lead = i === 0 && (it.tone === "error" || it.tone === "warning");
+            return (
+              <article
+                key={i}
+                className={cn("flex flex-col gap-3 rounded-lg border p-4", lead ? "border-highlight shadow-[0_0_0_3px_color-mix(in_oklch,var(--highlight,var(--primary))_14%,transparent)]" : "border-foreground/10")}
+              >
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <Sparkles className="size-3.5 text-primary-ink" />
+                  {it.agent && <span className="font-medium text-foreground">{it.agent}</span>}
+                  {it.time && <span>{it.time}</span>}
+                  {it.due && (
+                    <span className={cn("ml-auto inline-flex items-center gap-1 font-medium", it.tone === "error" ? "text-destructive" : it.tone === "warning" ? "text-warning-foreground" : "")}>
+                      <Clock className="size-3.5" />
+                      {it.due}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm font-semibold text-pretty text-foreground">{it.title}</p>
+                {it.facts && it.facts.length > 0 && (
+                  // Side by side when they fit; a figure that wraps takes its whole line, so the grid never leaves a hole.
+                  <dl className="flex flex-wrap gap-px overflow-hidden rounded-md bg-foreground/[0.06]">
+                    {it.facts.map((f) => (
+                      <div key={f.label} className="min-w-[6rem] flex-1 bg-card/60 px-3 py-2">
+                        <dt className="text-[11px] text-muted-foreground">{f.label}</dt>
+                        <dd className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">{f.value}</dd>
+                        {f.note && <dd className="text-[11px] text-muted-foreground">{f.note}</dd>}
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {it.text && (
+                  <p className="flex items-start gap-1.5 text-xs text-pretty text-muted-foreground">
+                    <Info className="mt-px size-3.5 shrink-0" />
+                    {it.text}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {it.secondary && (
+                    <SlotButton slot={`item-${i}-alt`} size="sm" variant="ghost">
+                      {it.secondary}
+                    </SlotButton>
+                  )}
+                  {/* The decision in the card's own ink (white on a dark card, black on a light one): it reads on any brand. */}
+                  <SlotButton slot={`item-${i}`} size="sm" variant={lead ? "default" : "secondary"} className={cn(lead && "bg-foreground text-background hover:bg-foreground/90")}>
+                    <Check />
+                    {it.linkLabel ?? "Approve"}
+                  </SlotButton>
+                </div>
+              </article>
+            );
+          })}
+        </CardContent>
+      </Card>
+    );
+  }
   if (variant === "actions") {
     // Recommendations: an icon for what it is about, the suggestion and its reason,
     // the expected impact as a badge and the action as a button. In a narrow card the
@@ -3414,12 +3938,13 @@ function AttentionListCard({
     <Card className="@container flex h-full flex-col">
       <CardHeader title={title} />
       <CardContent className="flex flex-1 flex-col">
-        {/* Rows keep their own height, the icon level with its title; beside a taller card the summary sits at the foot. */}
-        <ul className="flex flex-col divide-y divide-border">
+        {/* The icon stays level with its title; beside a taller card the rows share the height above the summary, ruled as before.
+            The list keeps a gap above the summary's rule, so in a compact card (a side panel) the last row never sits on it. */}
+        <ul className="flex flex-1 flex-col divide-y divide-border pb-3">
           {items.map((it, i) => {
             const Icon = toneIcon[it.tone] ?? Info;
             return (
-              <li key={i} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+              <li key={i} className="flex grow items-start gap-3 py-3 first:pt-0 last:pb-0">
                 <Icon className={cn("mt-px size-[18px] shrink-0", toneText[it.tone])} aria-hidden="true" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5 @md:flex-row @md:items-center @md:gap-3">
                   <div className="min-w-0 flex-1">
@@ -3502,6 +4027,28 @@ function AgendaCard({
   // A length ("45 min", "2 h") reads as plain text; a word ("Today", "Due") is a due marker, shown as a tag.
   const isLength = (v: string) => /\d/.test(v);
   const dueToday = rows.filter((e) => !e.day && e.duration && !isLength(e.duration)).length;
+  // The day as a rail: beside a taller card the events take the spare height, each by the time until the next one
+  // (its own length for the day's last), so the space between two events is the time between them, not a hole
+  // under the list. At the card's own height every share is nothing, and the list reads as it always did.
+  const clock = (t: string) => {
+    const m = /(\d{1,2})[:.](\d{2})\s*(am|pm)?/i.exec(t);
+    if (!m) return null;
+    const hour = m[3] ? (Number(m[1]) % 12) + (/pm/i.test(m[3]) ? 12 : 0) : Number(m[1]) % 24;
+    return hour * 60 + Number(m[2]);
+  };
+  const minutes = (v?: string) => {
+    if (!v || !isLength(v)) return null;
+    const total = Number(/([\d.]+)\s*h/i.exec(v)?.[1] ?? 0) * 60 + Number(/(\d+)\s*m/i.exec(v)?.[1] ?? 0);
+    return total > 0 ? total : null;
+  };
+  const share = (i: number) => {
+    const next = rows[i + 1];
+    const from = clock(rows[i].time);
+    const to = next && next.day === rows[i].day ? clock(next.time) : null;
+    const span = from !== null && to !== null && to > from ? to - from : (minutes(rows[i].duration) ?? 60);
+    // Kept within one to eight half-hours, so a free afternoon doesn't press the morning's events together.
+    return Math.min(240, Math.max(30, span));
+  };
   return (
     <Card className="@container flex h-full flex-col">
       <BlockHeader title={title} linkLabel={linkLabel} />
@@ -3521,26 +4068,33 @@ function AgendaCard({
             ))}
           </ol>
         )}
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-1 flex-col gap-3">
           {rows.map((e, i) => {
             const Icon = eventIcon(e.title);
             const heading = e.day && e.day !== rows[i - 1]?.day ? e.day : null;
             return (
               <React.Fragment key={i}>
                 {heading && <li className="pt-1 font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">{heading}</li>}
-                <li className="flex items-center gap-3 text-sm">
-                  <span className="w-11 shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{e.time}</span>
+                {/* Each part sits where it did when the row was centred on its 28px icon; the row may now be taller. */}
+                <li className="flex max-h-28 items-stretch gap-3 text-sm" style={{ flex: `${share(i)} 0 auto` }}>
+                  <span className="w-11 shrink-0 pt-1.5 font-mono text-xs text-muted-foreground tabular-nums">{e.time}</span>
                   {/* A narrow card drops the icon, so the title keeps a readable width. */}
-                  <span className="hidden size-7 shrink-0 place-items-center rounded-md border border-border text-muted-foreground @xs:grid">
-                    <Icon className="size-3.5" />
+                  <span className="hidden shrink-0 flex-col items-center @xs:flex">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-md border border-border text-muted-foreground">
+                      <Icon className="size-3.5" />
+                    </span>
+                    {/* The rail under the icon: as long as the row has grown, and nothing (not even its gap) at the row's own height. */}
+                    <span aria-hidden="true" className="relative w-px flex-1">
+                      <span className="absolute inset-x-0 top-1.5 bottom-0 bg-border" />
+                    </span>
                   </span>
                   {/* Wraps rather than cuts off on a narrow card. */}
-                  <span className="min-w-0 flex-1 text-pretty text-foreground">{e.title}</span>
+                  <span className="min-w-0 flex-1 pt-1 text-pretty text-foreground">{e.title}</span>
                   {e.duration &&
                     (isLength(e.duration) ? (
-                      <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums @xs:min-w-14">{e.duration}</span>
+                      <span className="shrink-0 pt-1.5 text-right text-xs text-muted-foreground tabular-nums @xs:min-w-14">{e.duration}</span>
                     ) : (
-                      <span className="flex shrink-0 justify-end @xs:min-w-14">
+                      <span className="flex shrink-0 items-start justify-end pt-0.5 @xs:min-w-14">
                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">{e.duration}</span>
                       </span>
                     ))}
@@ -3579,7 +4133,7 @@ function BreakdownCard({
   items,
   linkLabel,
 }: {
-  variant?: "donut" | "half" | "rings" | "bar";
+  variant?: "donut" | "half" | "rings" | "bar" | "radar";
   title: string;
   description?: string;
   /** The middle figure as written ("€48.2k"); the sum of the values when left out. */
@@ -3613,7 +4167,8 @@ function BreakdownCard({
                   <p className="text-sm text-muted-foreground">{it.label}</p>
                   <p className="font-heading text-2xl leading-tight font-semibold tracking-tight text-foreground tabular-nums">
                     {items[i].display ?? it.value}
-                    <span className="text-base font-normal text-muted-foreground"> / {items[i].max ?? it.max}</span>
+                    {/* A value written with its own whole ("3 / 8") isn't given it twice. */}
+                    {!String(items[i].display ?? "").includes("/") && <span className="text-base font-normal text-muted-foreground"> / {items[i].max ?? it.max}</span>}
                   </p>
                 </div>
               </li>
@@ -3623,6 +4178,7 @@ function BreakdownCard({
       </Card>
     );
   }
+  if (variant === "radar" && items.length >= 3) return <RadarBreakdown title={title} description={description} total={total} totalLabel={totalLabel} items={items} linkLabel={linkLabel} />;
   const sum = items.reduce((n, it) => n + it.value, 0) || 1;
   // Each slice is a dash on a path measured as 100 units, with a hairline gap between slices.
   const gap = items.length > 1 ? 0.8 : 0;
@@ -3698,6 +4254,95 @@ function BreakdownCard({
         )}
         <ul className="flex w-full min-w-0 flex-col gap-2.5">
           {items.map((it, i) => (
+            <li key={it.label} className="flex items-center gap-2.5 text-sm">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: ITEM_COLORS[i % ITEM_COLORS.length] }} />
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">{it.label}</span>
+              <span className="font-medium text-foreground tabular-nums">{it.display ?? it.value}</span>
+              <span className="w-9 text-right font-mono text-xs text-muted-foreground tabular-nums">{Math.round((it.value / sum) * 100)}%</span>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * A mix as a radar: one axis per part, the shape spanning their values over
+ * a hexagonal web, each axis named by a chip at its end. The chips anchor
+ * toward the middle as they near an edge, so a name never runs out of the
+ * card; the figures sit in the legend under it.
+ */
+function RadarBreakdown({
+  title,
+  description,
+  total,
+  totalLabel,
+  items,
+  linkLabel,
+}: {
+  title: string;
+  description?: string;
+  total?: string;
+  totalLabel?: string;
+  items: { label: string; value: number; display?: string }[];
+  linkLabel?: string;
+}) {
+  const parts = items.slice(0, 8);
+  const n = parts.length;
+  const max = Math.max(1, ...parts.map((it) => it.value));
+  const sum = parts.reduce((a, it) => a + it.value, 0) || 1;
+  // Axes from the top, clockwise; the shape at 34% of the box, the chips at 45%.
+  const at = (i: number, r: number) => {
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r];
+  };
+  const poly = (r: (i: number) => number) => parts.map((_, i) => at(i, r(i)).map((v) => v.toFixed(2)).join(",")).join(" ");
+  const shape = poly((i) => 8 + (parts[i].value / max) * 26);
+  const label = parts.map((it) => `${it.label}: ${it.display ?? it.value}`).join(", ");
+  return (
+    <Card className="@container/radar h-full" {...ramp(n)}>
+      <BlockHeader title={title} description={description} linkLabel={linkLabel} />
+      <CardContent className="flex flex-col gap-5">
+        {total && (
+          <div>
+            <p className="font-heading text-3xl leading-none font-semibold tracking-tight text-foreground tabular-nums">{total}</p>
+            {totalLabel && <p className="mt-1.5 text-xs text-muted-foreground">{totalLabel}</p>}
+          </div>
+        )}
+        <div className="relative mx-auto aspect-square w-full max-w-80" role="img" aria-label={label}>
+          <svg viewBox="0 0 100 100" className="absolute inset-0 size-full" aria-hidden="true">
+            {[1, 0.75, 0.5, 0.25].map((k) => (
+              <polygon key={k} points={poly(() => 34 * k)} fill="none" stroke="color-mix(in oklch, var(--foreground) 14%, transparent)" strokeWidth="0.35" />
+            ))}
+            {parts.map((_, i) => {
+              const [x, y] = at(i, 34);
+              return <line key={i} x1="50" y1="50" x2={x} y2={y} stroke="color-mix(in oklch, var(--foreground) 10%, transparent)" strokeWidth="0.3" />;
+            })}
+            <polygon points={shape} fill="color-mix(in oklch, var(--highlight, var(--primary)) 22%, transparent)" stroke="var(--highlight, var(--primary))" strokeWidth="0.8" strokeLinejoin="round" />
+            {parts.map((it, i) => {
+              const [x, y] = at(i, 8 + (it.value / max) * 26);
+              return <circle key={i} cx={x} cy={y} r="1.3" fill="var(--card)" stroke="var(--highlight, var(--primary))" strokeWidth="0.7" />;
+            })}
+          </svg>
+          {parts.map((it, i) => {
+            const [x, y] = at(i, 44);
+            return (
+              <span
+                key={it.label}
+                aria-hidden="true"
+                className="absolute flex w-max max-w-[46%] items-center gap-1.5 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] leading-tight font-medium text-foreground shadow-sm"
+                // Anchored by its own width in step with its place: centred in the middle, flush to an edge at the edge.
+                style={{ left: `${x}%`, top: `${y}%`, translate: `-${x}% -50%` }}
+              >
+                <span className="size-1.5 shrink-0 rounded-full" style={{ background: ITEM_COLORS[i % ITEM_COLORS.length] }} />
+                <span className="min-w-0 text-balance">{it.label}</span>
+              </span>
+            );
+          })}
+        </div>
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-2 @sm/radar:grid-cols-2">
+          {parts.map((it, i) => (
             <li key={it.label} className="flex items-center gap-2.5 text-sm">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: ITEM_COLORS[i % ITEM_COLORS.length] }} />
               <span className="min-w-0 flex-1 truncate text-muted-foreground">{it.label}</span>
@@ -3921,7 +4566,8 @@ function KeyValueCardBase({
                     chipsOf(it.value).map((v) => (
                         <span key={v} className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-muted py-0.5 pr-2 pl-1.5 text-[13px] font-medium text-foreground">
                           {/assignee|owner|lead|author|reporter|manager|contact|created by|agent|rep\b/i.test(it.label) && <Avatar name={v} size="sm" className="size-5 text-[9px]" />}
-                          <span className="truncate">{v}</span>
+                          {/* A value is the content: in a narrow rail it wraps inside its chip, never ends in "…". */}
+                          <span className="min-w-0 text-pretty">{v}</span>
                         </span>
                       ))
                   )}
@@ -4140,21 +4786,54 @@ function CohortGrid({
 
 // --- marketing sections ----------------------------------------------------
 
+/**
+ * A plain title with its highlighted word marked: drawn as the rest unless the theme sets title accents
+ * in a serif italic (the greeting, default, band and banner headers have no colour treatment of their own).
+ */
+function AccentTitle({ title, highlight }: { title: string; highlight?: string }) {
+  const [before, word, after] = splitHighlight(title, highlight);
+  return (
+    <>
+      {before}
+      {word && <span data-accent="">{word}</span>}
+      {after}
+    </>
+  );
+}
+
 /** A title around its highlighted word, at the word's first appearance: "Fill every chair, every day" keeps its second "every". */
 function splitHighlight(title: string, highlight?: string): [string, string | null, string] {
   const at = highlight ? title.indexOf(highlight) : -1;
   return at >= 0 ? [title.slice(0, at), highlight!, title.slice(at + highlight!.length)] : [title, null, ""];
 }
 
-type Plan = {
-  name: string;
-  price: string;
-  period?: string;
-  description?: string;
-  features: string[];
-  cta: string;
-  highlighted?: boolean;
-};
+
+// --- gauges, funnels, calendars, media and comparisons ---------------------
+
+/** A score on a scale: a segmented arc of ticks, a ring, a meter of ticks, or a ruler with a marker. */
+/** A graded LED's colour at t (0-1): red through amber to green, mixed from the status tokens. */
+function ledColor(t: number) {
+  const k = Math.max(0, Math.min(1, t));
+  return k < 0.5
+    ? `color-mix(in oklch, var(--destructive) ${Math.round((1 - k * 2) * 100)}%, var(--warning))`
+    : `color-mix(in oklch, var(--warning) ${Math.round((1 - (k - 0.5) * 2) * 100)}%, var(--diff-add))`;
+}
+
+/** A row of LED dots lit to pct (0-1), graded red to green along the row, the rest dim. Decorative: say the value in words beside it. */
+function LedDots({ pct, count = 24, className }: { pct: number; count?: number; className?: string }) {
+  const lit = Math.round(Math.max(0, Math.min(1, pct)) * count);
+  return (
+    <span aria-hidden="true" className={cn("flex items-center gap-[3px]", className)}>
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="aspect-square min-w-0 flex-1 rounded-full"
+          style={{ background: i < lit ? ledColor(i / Math.max(1, count - 1)) : "color-mix(in oklch, var(--foreground) 10%, transparent)" }}
+        />
+      ))}
+    </span>
+  );
+}
 
 /** Stages of a process and how many make it through: flowing bands, or bars. */
 function FunnelCard({
@@ -4164,7 +4843,7 @@ function FunnelCard({
   stages,
   linkLabel,
 }: {
-  variant?: "bands" | "bars" | "columns";
+  variant?: "bands" | "bars" | "columns" | "cone";
   title: string;
   description?: string;
   /** previous = the same stage last period, drawn as a dashed tick in "columns". */
@@ -4174,6 +4853,7 @@ function FunnelCard({
   const first = stages[0]?.value || 1;
   const rate = (v: number) => `${Math.round((v / first) * 100)}%`;
   if (variant === "columns") return <FunnelColumns title={title} description={description} stages={stages} linkLabel={linkLabel} />;
+  if (variant === "cone") return <FunnelCone title={title} description={description} stages={stages} linkLabel={linkLabel} />;
   return (
     <Card className="h-full">
       <BlockHeader title={title} description={description} linkLabel={linkLabel} />
@@ -4229,6 +4909,97 @@ function FunnelCard({
             ))}
           </ul>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/**
+ * A funnel as a solid seen from the side and above: a disc per stage, as wide as the stage's share of the first and
+ * narrowing into the next, with each stage's count and rates level with it.
+ */
+function FunnelCone({
+  title,
+  description,
+  stages,
+  linkLabel,
+}: {
+  title: string;
+  description?: string;
+  stages: { label: string; value: number; display?: string; previous?: number }[];
+  linkLabel?: string;
+}) {
+  const id = React.useId();
+  const first = stages[0]?.value || 1;
+  const share = (v: number, of = first) => Math.max(0, Math.min(1, v / (of || 1)));
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  // Each stage's row and its disc are the same height, so the figures sit level with what they count.
+  const ROW = 60;
+  const radius = (i: number) => 13 + 85 * share(stages[i].value);
+  const tilt = (r: number) => 3.5 + r * 0.085;
+  return (
+    <Card className="@container/funnel h-full">
+      <BlockHeader title={title} description={description} linkLabel={linkLabel} />
+      {/* Narrower than its figures need: one row per stage, as in the bars layout. */}
+      <CardContent className="@xs/funnel:hidden">
+        <ul className="flex flex-col gap-3">
+          {stages.map((s, i) => (
+            <li key={s.label} className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 text-pretty text-foreground">{s.label}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  <span className="font-medium text-foreground">{s.display ?? s.value.toLocaleString("en")}</span> · {pct(share(s.value))}
+                </span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full" style={{ width: pct(share(s.value)), background: `color-mix(in oklch, var(--chart-1) ${Math.max(56, 100 - i * 10)}%, var(--card))` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+      <CardContent className="hidden items-start gap-4 @xs/funnel:flex @md/funnel:gap-6">
+        {/* Stretched across only: a disc stays a disc at any width. */}
+        <svg viewBox={`0 0 200 ${stages.length * ROW}`} preserveAspectRatio="none" aria-hidden="true" className="w-[36%] max-w-60 min-w-24 shrink-0" style={{ height: stages.length * ROW }}>
+          <defs>
+            {stages.map((s, i) => {
+              const strength = Math.max(56, 100 - i * 10);
+              return (
+                <linearGradient key={s.label} id={`${id}-${i}`} x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" style={{ stopColor: `color-mix(in oklch, var(--chart-1) ${Math.round(strength * 0.74)}%, var(--card))` }} />
+                  <stop offset="0.3" style={{ stopColor: `color-mix(in oklch, var(--chart-1) ${strength}%, var(--card))` }} />
+                  <stop offset="1" style={{ stopColor: `color-mix(in oklch, var(--chart-1) ${Math.round(strength * 0.5)}%, var(--card))` }} />
+                </linearGradient>
+              );
+            })}
+          </defs>
+          {stages.map((s, i) => {
+            const rt = radius(i);
+            const rb = stages[i + 1] ? radius(i + 1) : rt * 0.7;
+            const yt = i * ROW + tilt(rt) + 3;
+            const yb = (i + 1) * ROW - tilt(rb) - 4;
+            return (
+              <g key={s.label}>
+                <path d={`M${100 - rt} ${yt}L${100 - rb} ${yb}A${rb} ${tilt(rb)} 0 0 0 ${100 + rb} ${yb}L${100 + rt} ${yt}A${rt} ${tilt(rt)} 0 0 1 ${100 - rt} ${yt}Z`} fill={`url(#${id}-${i})`} />
+                <ellipse cx={100} cy={yt} rx={rt} ry={tilt(rt)} strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ fill: `color-mix(in oklch, var(--chart-1) ${Math.round(Math.max(56, 100 - i * 10) * 0.5)}%, var(--card))`, stroke: "var(--card)" }} />
+              </g>
+            );
+          })}
+        </svg>
+        <ol className="grid min-w-0 flex-1" style={{ gridTemplateRows: `repeat(${stages.length}, ${ROW}px)` }}>
+          {stages.map((s, i) => (
+            <li key={s.label} className="flex min-w-0 items-center justify-between gap-3 border-t border-border first:border-t-0">
+              <div className="min-w-0">
+                <p className="text-xs leading-tight text-pretty text-muted-foreground">{s.label}</p>
+                <p className="font-heading text-lg leading-tight font-semibold tracking-tight text-foreground tabular-nums">{s.display ?? s.value.toLocaleString("en")}</p>
+              </div>
+              <div className="shrink-0 text-right text-xs leading-tight tabular-nums">
+                <p className="font-medium text-foreground">{i === 0 ? "Start" : `${pct(share(s.value))} of start`}</p>
+                {i > 0 && <p className="hidden text-muted-foreground @xs/funnel:block">{pct(share(s.value, stages[i - 1].value))} of the step before</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
       </CardContent>
     </Card>
   );
@@ -4509,7 +5280,7 @@ function ScheduleCard({
             <div className="relative" style={{ height: height + 8 }}>
               {hours.map((h, i) => (
                 <div key={h} aria-hidden="true" className="absolute inset-x-0 flex items-center gap-2" style={{ top: i * ROW }}>
-                  <span className="w-10 shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</span>
+                  <span className="min-w-10 shrink-0 font-mono text-[10px] whitespace-nowrap text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</span>
                   <span className="h-px flex-1 bg-border" />
                 </div>
               ))}
@@ -4537,7 +5308,7 @@ function ScheduleCard({
                           {/* Too narrow for words (overlaps split the day): the colour alone, its name in the tooltip and for screen readers. */}
                           <span className="sr-only @min-[2.5rem]/event:not-sr-only @min-[2.5rem]/event:block @min-[2.5rem]/event:truncate @min-[2.5rem]/event:font-medium @min-[2.5rem]/event:text-foreground">{p.e.title}</span>
                           {h >= 34 && (
-                            <span className="hidden truncate text-muted-foreground tabular-nums @min-[2.5rem]/event:block">
+                            <span className="hidden truncate text-foreground/80 tabular-nums @min-[2.5rem]/event:block">
                               {p.e.start}
                               {p.e.place ? ` · ${p.e.place}` : ""}
                             </span>
@@ -4572,20 +5343,23 @@ function ScheduleCard({
   }
 
   const lanes = lanesOf(placed);
+  // Where a time falls down the grid, as a share of it: the grid is its usual height at the least, and beside a
+  // taller card it grows to fill, the hours spreading out, so the card has no empty band under the day.
+  const at = (m: number) => (m - first * 60) / span;
+  const down = (share: number) => `calc((100% - 12px) * ${share.toFixed(4)})`;
   return (
-    <Card className="h-full">
+    <Card className="flex h-full flex-col">
       <BlockHeader title={title} description={date} linkLabel={linkLabel} />
-      <CardContent>
-        <div className="relative" style={{ height: height + 12 }}>
+      <CardContent className="flex flex-1 flex-col">
+        <div className="relative flex-1" style={{ minHeight: height + 12 }}>
           {hours.map((h, i) => (
-            <div key={h} aria-hidden="true" className="absolute inset-x-0 flex items-center gap-3" style={{ top: i * ROW }}>
-              <span className="w-10 shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</span>
+            <div key={h} aria-hidden="true" className="absolute inset-x-0 flex items-center gap-3" style={{ top: down(hours.length > 1 ? i / (hours.length - 1) : 0) }}>
+              <span className="min-w-10 shrink-0 font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</span>
               <span className="h-px flex-1 bg-border" />
             </div>
           ))}
           {events.map((e, i) => {
-            const top = y(minutes(e.start)) + 6;
-            const h = Math.max(MIN_HEIGHT, y(minutes(e.end)) - y(minutes(e.start)));
+            const start = at(minutes(e.start));
             const tone = color(e, i);
             const { lane, lanes: count } = lanes[i];
             return (
@@ -4594,8 +5368,8 @@ function ScheduleCard({
                 title={`${e.title} · ${e.start} – ${e.end}`}
                 className="@container/event absolute flex flex-col justify-center overflow-hidden rounded-md border px-2.5 text-[11px] leading-tight"
                 style={{
-                  top,
-                  height: h,
+                  top: `calc(${down(start)} + 6px)`,
+                  height: `max(${MIN_HEIGHT}px, ${down(at(minutes(e.end)) - start)})`,
                   left: `calc(3.25rem + (100% - 3.25rem) * ${lane / count})`,
                   width: `calc((100% - 3.25rem) / ${count} - 4px)`,
                   background: `color-mix(in oklch, ${tone} 18%, var(--card))`,
@@ -4603,7 +5377,7 @@ function ScheduleCard({
                 }}
               >
                 <span className="sr-only @min-[2.5rem]/event:not-sr-only @min-[2.5rem]/event:truncate @min-[2.5rem]/event:font-medium @min-[2.5rem]/event:text-foreground">{e.title}</span>
-                <span className="hidden truncate text-muted-foreground tabular-nums @min-[2.5rem]/event:block">
+                <span className="hidden truncate text-foreground/80 tabular-nums @min-[2.5rem]/event:block">
                   {e.start} – {e.end}
                 </span>
               </div>
@@ -4629,11 +5403,14 @@ function TimelineBlock({
   items,
   kinds = [],
   linkLabel,
+  tracks,
+  timecode,
+  duration,
 }: {
-  variant?: "bars" | "compact" | "runway";
+  variant?: "bars" | "compact" | "runway" | "tracks";
   title?: string;
   description?: string;
-  /** The periods across the top ("Sep 7", "14", "21"), 6-14. */
+  /** The periods across the top ("Sep 7", "14", "21"), 6-14; on tracks, the ruler's times ("0:00", "0:05"). */
   columns: string[];
   /** Where today falls, in columns (8.4 = a little into the ninth). */
   today?: number;
@@ -4642,10 +5419,27 @@ function TimelineBlock({
   /** The item kinds, in colour order, for the legend. */
   kinds?: string[];
   linkLabel?: string;
+  /** tracks: an editor's tracks (video, audio, music, voice, titles, effects), each with its clips (start and end in columns). */
+  tracks?: Track[];
+  /** tracks: where the playhead is, as a timecode ("00:00:42:10"), and the whole cut's length ("01:12"). */
+  timecode?: string;
+  duration?: string;
 }) {
   const act = useSlotAction("item");
   const n = Math.max(1, columns.length);
   const compact = variant === "compact";
+  if (variant === "tracks") {
+    // Tracks, or the items as clips on one track per group when a plan gave none.
+    const given =
+      tracks && tracks.length
+        ? tracks
+        : [...new Set(items.map((it) => it.group ?? "Video 1"))].map((g, i): Track => ({
+            name: g,
+            kind: i === 0 ? "video" : "audio",
+            clips: items.filter((it) => (it.group ?? "Video 1") === g).map((it) => ({ label: it.label ?? it.name, start: it.start, end: it.end })),
+          }));
+    return <TrackTimeline title={title} description={description} columns={columns} today={today} tracks={given} timecode={timecode} duration={duration} linkLabel={linkLabel} />;
+  }
   if (variant === "runway") return <RunwayTimeline title={title} description={description} columns={columns} today={today} items={items} kinds={kinds} linkLabel={linkLabel} />;
   const at = (v: number) => `${(Math.max(0, Math.min(n, v)) / n) * 100}%`;
   const lines: React.CSSProperties = { backgroundImage: "linear-gradient(to right, var(--border) 1px, transparent 1px)", backgroundSize: `${100 / n}% 100%` };
@@ -4717,6 +5511,292 @@ function TimelineBlock({
           })}
         </div>
       </CardContent>
+    </Card>
+  );
+}
+
+type TrackKind = "video" | "audio" | "music" | "voice" | "text" | "effect";
+
+type Track = { name: string; kind: TrackKind; clips: { label: string; start: number; end: number; state?: "rendering" }[] };
+
+/** Each kind of track: its icon, lane height and colour (a chart colour, so every theme has its own). */
+const TRACK_KINDS: Record<TrackKind, { Icon: React.ComponentType<{ className?: string }>; height: string; color: string; word: string }> = {
+  video: { Icon: Film, height: "h-14", color: "var(--chart-1)", word: "Video" },
+  audio: { Icon: AudioLines, height: "h-12", color: "var(--chart-3)", word: "Audio" },
+  music: { Icon: Music, height: "h-12", color: "var(--chart-4)", word: "Music" },
+  voice: { Icon: Mic, height: "h-12", color: "var(--chart-2)", word: "Voice" },
+  text: { Icon: Type, height: "h-8", color: "var(--chart-5)", word: "Titles" },
+  effect: { Icon: Sparkles, height: "h-8", color: "var(--muted-foreground)", word: "Effects" },
+};
+
+/** A clip's waveform: bar heights from its name, so the same clip always draws the same sound. */
+function waveOf(seed: string, bars = 56): number[] {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return Array.from({ length: bars }, (_, i) => {
+    h = Math.imul(h ^ (h >>> 13), 1274126177) + i;
+    const r = ((h >>> 0) % 1000) / 1000;
+    return 0.22 + 0.78 * Math.abs(Math.sin(i / 3.1 + r * 1.7)) * (0.55 + r * 0.45);
+  });
+}
+
+/**
+ * An editing timeline: a time ruler, tracks stacked by kind (video with its
+ * frames, audio and music with their waveforms, voice, titles, effects) and
+ * their clips on them, the playhead across all of them. The transport plays
+ * the playhead along; the ruler moves it (click, drag, or the arrow keys);
+ * a clip picked shows its trim handles. Track names and controls stay put
+ * while a narrow card scrolls the lanes sideways.
+ */
+function TrackTimeline({
+  title,
+  description,
+  columns,
+  today,
+  tracks,
+  timecode,
+  duration,
+  linkLabel,
+}: {
+  title?: string;
+  description?: string;
+  columns: string[];
+  today?: number;
+  tracks: Track[];
+  timecode?: string;
+  duration?: string;
+  linkLabel?: string;
+}) {
+  const n = Math.max(1, columns.length);
+  const [head, setHead] = React.useState(Math.max(0, Math.min(n, today ?? 0)));
+  const [playing, setPlaying] = React.useState(false);
+  const [zoom, setZoom] = React.useState(1);
+  const [picked, setPicked] = React.useState<string | null>(null);
+  const [off, setOff] = React.useState<Record<number, { hidden?: boolean; locked?: boolean }>>({});
+  const ruler = React.useRef<HTMLDivElement>(null);
+  // Playing moves the playhead along (a jump a second under reduced motion) and stops at the end.
+  if (playing && head >= n) setPlaying(false);
+  React.useEffect(() => {
+    if (!playing) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const id = window.setInterval(() => setHead((h) => Math.min(n, h + (reduced ? 1 : 0.05))), reduced ? 1000 : 50);
+    return () => window.clearInterval(id);
+  }, [playing, n]);
+  const at = (v: number) => `${(Math.max(0, Math.min(n, v)) / n) * 100}%`;
+  const seek = (clientX: number) => {
+    const r = ruler.current?.getBoundingClientRect();
+    if (!r) return;
+    setHead(Math.round(Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * n * 20) / 20);
+  };
+  // The ruler's time under the playhead, read from its labels (between two of them, the nearer).
+  const headLabel = columns[Math.min(n - 1, Math.round(head))] ?? "";
+  const ticks: React.CSSProperties = {
+    backgroundImage: "linear-gradient(to right, color-mix(in oklch, var(--foreground) 22%, transparent) 1px, transparent 1px), linear-gradient(to right, color-mix(in oklch, var(--foreground) 10%, transparent) 1px, transparent 1px)",
+    backgroundSize: `${100 / n}% 100%, ${100 / n / 5}% 40%`,
+    backgroundPosition: "0 0, 0 100%",
+    backgroundRepeat: "repeat-x",
+  };
+  const lanes: React.CSSProperties = { backgroundImage: "linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px)", backgroundSize: `${100 / n}% 100%` };
+  const iconButton = "grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  return (
+    <Card className="@container flex h-full flex-col overflow-hidden">
+      {(title || description || linkLabel) && <BlockHeader title={title ?? "Timeline"} description={description} linkLabel={linkLabel} />}
+      {/* Transport: back to the start, play or pause, to the end; where the playhead is; zoom. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border px-4 py-2">
+        <div className="flex items-center gap-1">
+          <button type="button" aria-label="Back to the start" className={iconButton} onClick={() => setHead(0)}>
+            <SkipBack className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={playing ? "Pause" : "Play"}
+            aria-pressed={playing}
+            className="grid size-8 place-items-center rounded-full bg-primary-strong text-primary-foreground transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            onClick={() => {
+              if (head >= n) setHead(0);
+              setPlaying((p) => !p);
+            }}
+          >
+            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5 translate-x-px" />}
+          </button>
+          <button type="button" aria-label="To the end" className={iconButton} onClick={() => setHead(n)}>
+            <SkipForward className="size-3.5" />
+          </button>
+        </div>
+        <p className="font-mono text-xs text-foreground tabular-nums">
+          {timecode && head === (today ?? 0) ? timecode : headLabel}
+          {duration && <span className="text-muted-foreground"> / {duration}</span>}
+        </p>
+        <div className="ml-auto flex items-center gap-1">
+          <button type="button" aria-label="Zoom out" disabled={zoom <= 1} className={cn(iconButton, "disabled:opacity-40")} onClick={() => setZoom((z) => Math.max(1, z - 0.5))}>
+            <ZoomOut className="size-3.5" />
+          </button>
+          <span className="w-9 text-center font-mono text-[10px] text-muted-foreground tabular-nums">{Math.round(zoom * 100)}%</span>
+          <button type="button" aria-label="Zoom in" disabled={zoom >= 3} className={cn(iconButton, "disabled:opacity-40")} onClick={() => setZoom((z) => Math.min(3, z + 0.5))}>
+            <ZoomIn className="size-3.5" />
+          </button>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1">
+        {/* Track names and their switches, fixed while the lanes scroll. */}
+        {/* In a narrow card the names keep the column; the show and lock switches join them from a wider one. */}
+        <div className="w-32 shrink-0 border-r border-border @xl:w-52">
+          <div className="h-7 border-b border-border" />
+          {tracks.map((t, i) => {
+            const k = TRACK_KINDS[t.kind];
+            const state = off[i] ?? {};
+            return (
+              <div key={i} className={cn("flex items-center gap-2 border-b border-border px-3", k.height)}>
+                <k.Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className={cn("min-w-0 flex-1 truncate text-xs font-medium", state.hidden ? "text-muted-foreground line-through" : "text-foreground")}>{t.name}</span>
+                <button
+                  type="button"
+                  aria-label={`${state.hidden ? "Show" : "Hide"} ${t.name}`}
+                  aria-pressed={!!state.hidden}
+                  className={cn(iconButton, "hidden size-5 @xl:grid")}
+                  onClick={() => setOff((o) => ({ ...o, [i]: { ...o[i], hidden: !o[i]?.hidden } }))}
+                >
+                  {state.hidden ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${state.locked ? "Unlock" : "Lock"} ${t.name}`}
+                  aria-pressed={!!state.locked}
+                  className={cn(iconButton, "hidden size-5 @xl:grid", state.locked && "text-foreground")}
+                  onClick={() => setOff((o) => ({ ...o, [i]: { ...o[i], locked: !o[i]?.locked } }))}
+                >
+                  <Lock className="size-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="relative" style={{ minWidth: `${Math.round(560 * zoom)}px`, width: `${zoom * 100}%` }}>
+            {/* The ruler: a labelled mark per period with fifths between; click, drag or arrow keys move the playhead. */}
+            <div
+              ref={ruler}
+              role="slider"
+              tabIndex={0}
+              aria-label="Playhead"
+              aria-valuemin={0}
+              aria-valuemax={n}
+              aria-valuenow={head}
+              aria-valuetext={headLabel}
+              className="relative h-7 cursor-ew-resize border-b border-border outline-none select-none focus-visible:bg-muted/60"
+              style={ticks}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setPlaying(false);
+                seek(e.clientX);
+              }}
+              onPointerMove={(e) => e.buttons === 1 && seek(e.clientX)}
+              onKeyDown={(e) => {
+                const step = e.shiftKey ? 1 : 0.25;
+                if (e.key === "ArrowRight") setHead((h) => Math.min(n, h + step));
+                else if (e.key === "ArrowLeft") setHead((h) => Math.max(0, h - step));
+                else if (e.key === "Home") setHead(0);
+                else if (e.key === "End") setHead(n);
+                else return;
+                e.preventDefault();
+              }}
+            >
+              {columns.map((c, i) => (
+                <span key={i} aria-hidden="true" className="absolute top-1 pl-1 font-mono text-[10px] text-muted-foreground tabular-nums" style={{ left: at(i) }}>
+                  {c}
+                </span>
+              ))}
+            </div>
+            {tracks.map((t, i) => {
+              const k = TRACK_KINDS[t.kind];
+              const state = off[i] ?? {};
+              return (
+                <div key={i} className={cn("relative border-b border-border", k.height, state.hidden && "opacity-35")} style={lanes}>
+                  {t.clips.map((c, j) => {
+                    const id = `${i}:${j}`;
+                    const on = picked === id;
+                    const width = `${((Math.min(n, c.end) - Math.max(0, c.start)) / n) * 100}%`;
+                    const tint = j % 2 ? `color-mix(in oklch, ${k.color} 78%, var(--card))` : k.color;
+                    return (
+                      <button
+                        key={j}
+                        type="button"
+                        aria-label={`${c.label}, ${columns[Math.floor(c.start)] ?? ""} to ${columns[Math.min(n - 1, Math.floor(c.end))] ?? ""}${c.state === "rendering" ? ", rendering" : ""}`}
+                        aria-pressed={on}
+                        disabled={state.locked}
+                        onClick={() => setPicked(on ? null : id)}
+                        className={cn(
+                          "absolute inset-y-1 overflow-hidden rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
+                          on && "z-[1] ring-2 ring-foreground",
+                        )}
+                        style={{ left: at(c.start), width }}
+                      >
+                        {t.kind === "video" ? (
+                          // Frames: the clip's colour cut into stills, darker at their edges, like a filmstrip.
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-0"
+                            // Deepened toward black and under a scrim at the top, so the white label reads on any theme's colour.
+                            style={{
+                              backgroundImage: `linear-gradient(180deg, rgb(0 0 0 / 0.55) 0, transparent 14px), repeating-linear-gradient(90deg, transparent 0 38px, rgb(0 0 0 / 0.35) 38px 40px), linear-gradient(160deg, color-mix(in oklch, ${tint} 62%, #1a1a22) 0%, color-mix(in oklch, ${tint} 48%, #0c0c12) 100%)`,
+                            }}
+                          />
+                        ) : t.kind === "effect" ? (
+                          <span aria-hidden="true" className="absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(135deg, color-mix(in oklch, ${tint} 30%, var(--card)) 0 6px, color-mix(in oklch, ${tint} 16%, var(--card)) 6px 12px)` }} />
+                        ) : t.kind === "text" ? (
+                          <span aria-hidden="true" className="absolute inset-0" style={{ background: `color-mix(in oklch, ${tint} 26%, var(--card))`, boxShadow: `inset 3px 0 0 ${tint}` }} />
+                        ) : (
+                          // Sound: the clip's waveform over a wash of its colour.
+                          <span aria-hidden="true" className="absolute inset-0" style={{ background: `color-mix(in oklch, ${tint} 20%, var(--card))` }}>
+                            {/* As many bars as the clip is long, so a long clip's sound stays fine-grained; under its label. */}
+                            {(() => {
+                              const bars = Math.max(12, Math.min(220, Math.round(((Math.min(n, c.end) - Math.max(0, c.start)) / n) * 240)));
+                              return (
+                                <svg viewBox={`0 0 ${bars} 20`} preserveAspectRatio="none" className="absolute inset-x-1 bottom-1 h-[34%] w-[calc(100%-0.5rem)]">
+                                  {waveOf(`${t.name}${c.label}`, bars).map((v, b) => (
+                                    <rect key={b} x={b + 0.2} y={(1 - v) * 10} width={0.6} height={v * 20} rx={0.3} fill={tint} />
+                                  ))}
+                                </svg>
+                              );
+                            })()}
+                          </span>
+                        )}
+                        {c.state === "rendering" && <span aria-hidden="true" className="absolute inset-0 animate-pulse bg-background/45 motion-reduce:animate-none" />}
+                        <span
+                          className={cn(
+                            "relative block truncate px-1.5 pt-0.5 text-[10px] leading-tight font-medium",
+                            t.kind === "video" ? "text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]" : "text-foreground",
+                          )}
+                        >
+                          {c.state === "rendering" ? `${c.label} · Rendering…` : c.label}
+                        </span>
+                        {/* A picked clip's trim handles. */}
+                        {on && (
+                          <>
+                            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 rounded-l-md bg-foreground" />
+                            <span aria-hidden="true" className="absolute inset-y-0 right-0 w-1.5 rounded-r-md bg-foreground" />
+                          </>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            {/* The playhead, across the ruler and every track. */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-[2] w-px bg-destructive" style={{ left: at(head) }}>
+              <span className="absolute -top-px left-1/2 h-3 w-2.5 -translate-x-1/2 rounded-b-[3px] bg-destructive" />
+            </span>
+          </div>
+        </div>
+      </div>
+      <ul className="sr-only">
+        {tracks.map((t, i) => (
+          <li key={i}>
+            {TRACK_KINDS[t.kind].word} track {t.name}: {t.clips.map((c) => c.label).join(", ")}
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
@@ -4908,22 +5988,34 @@ function FilterBarBlock({
       </div>
     );
   }
+  // One pill row only where every field fits; below that a stacked card of field tiles, so nothing squeezes or truncates.
+  const wide = PILL_ROW[Math.min(Math.max(fields.length, 2), 5) as 2 | 3 | 4 | 5];
   return (
-    // Its own pill, not a card, so a bare surface (where it belongs) keeps it.
-    <div className="flex flex-wrap items-stretch gap-y-2 rounded-full border border-border bg-card px-2 py-2 shadow-sm">
-      {fields.map((f, i) => (
-        <FieldPill key={f.label} field={f} first={i === 0} />
-      ))}
-      <span className="flex shrink-0 items-center gap-3 pl-2">
-        {note && <span className="text-xs text-muted-foreground">{note}</span>}
-        <SlotButton slot="action" className="rounded-full">
-          <Search />
-          {action ?? "Search"}
-        </SlotButton>
-      </span>
+    // Its own surface, not a card, so a bare surface (where it belongs) keeps it.
+    <div className="@container">
+      <div className={cn("grid grid-cols-1 gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm @md:grid-cols-2", wide.bar)}>
+        {fields.map((f, i) => (
+          <FieldPill key={f.label} field={f} first={i === 0} wide={cn(wide.field, i > 0 && wide.divider)} span={fields.length % 2 === 1 && i === fields.length - 1} />
+        ))}
+        <span className={cn("col-span-full flex items-center gap-3", wide.action)}>
+          {note && <span className="shrink-0 text-xs text-muted-foreground">{note}</span>}
+          <SlotButton slot="action" className={cn("flex-1 rounded-full", wide.button)}>
+            <Search />
+            {action ?? "Search"}
+          </SlotButton>
+        </span>
+      </div>
     </div>
   );
 }
+
+/** Where a search bar turns into one pill row, by its field count (literal classes for Tailwind). */
+const PILL_ROW = {
+  2: { bar: "@xl:flex @xl:items-stretch @xl:gap-0 @xl:rounded-full", field: "@xl:flex-1 @xl:basis-0 @xl:rounded-full @xl:border-transparent", divider: "@xl:before:block", action: "@xl:shrink-0 @xl:pl-2", button: "@xl:flex-none" },
+  3: { bar: "@3xl:flex @3xl:items-stretch @3xl:gap-0 @3xl:rounded-full", field: "@3xl:flex-1 @3xl:basis-0 @3xl:rounded-full @3xl:border-transparent", divider: "@3xl:before:block", action: "@3xl:shrink-0 @3xl:pl-2", button: "@3xl:flex-none" },
+  4: { bar: "@5xl:flex @5xl:items-stretch @5xl:gap-0 @5xl:rounded-full", field: "@5xl:flex-1 @5xl:basis-0 @5xl:rounded-full @5xl:border-transparent", divider: "@5xl:before:block", action: "@5xl:shrink-0 @5xl:pl-2", button: "@5xl:flex-none" },
+  5: { bar: "@6xl:flex @6xl:items-stretch @6xl:gap-0 @6xl:rounded-full", field: "@6xl:flex-1 @6xl:basis-0 @6xl:rounded-full @6xl:border-transparent", divider: "@6xl:before:block", action: "@6xl:shrink-0 @6xl:pl-2", button: "@6xl:flex-none" },
+};
 
 /** "16:9" -> a small outline of that shape, for aspect-ratio options. */
 function RatioIcon({ ratio }: { ratio: string }) {
@@ -5071,7 +6163,7 @@ function SortMenu({ initial }: { initial: string }) {
 }
 
 /** One field of a search pill (Where, When, Guests): opens to change its value. */
-function FieldPill({ field: f, first }: { field: { label: string; value: string; icon?: string }; first: boolean }) {
+function FieldPill({ field: f, first, wide, span }: { field: { label: string; value: string; icon?: string }; first: boolean; wide: string; span: boolean }) {
   const Icon = FIELD_ICONS[f.icon ?? ""] ?? Calendar;
   const [value, setValue] = React.useState(f.value);
   const [draft, setDraft] = React.useState(f.value);
@@ -5079,13 +6171,22 @@ function FieldPill({ field: f, first }: { field: { label: string; value: string;
   return (
     <Popover onOpenChange={(o) => o && setDraft(value)}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn("flex min-w-0 flex-1 basis-40 items-center gap-3 rounded-full px-3 py-1.5 text-left transition-colors hover:bg-muted/60", !first && "border-l border-border")}>
+        <button
+          type="button"
+          className={cn(
+            // A bordered tile when stacked; in the pill row a short centred divider sits between fields instead of a border that follows the curve.
+            "relative flex min-w-0 items-center gap-3 rounded-xl border border-border px-3 py-2 text-left transition-colors hover:bg-muted/60",
+            !first && "before:absolute before:inset-y-3 before:-left-px before:hidden before:w-px before:bg-border",
+            span && "@md:col-span-2",
+            wide,
+          )}
+        >
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-primary-ink">
             <Icon className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] text-muted-foreground">{f.label}</span>
-            <span className="block truncate text-sm font-medium text-foreground">{value}</span>
+            <span className="block text-sm font-medium text-pretty break-words text-foreground">{value}</span>
           </span>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
@@ -5573,7 +6674,8 @@ const LANE_TONES = {
   brand: { fill: "var(--studio-brand-fill)", text: "var(--studio-brand-text)" },
   warning: { fill: "#f0c330", text: "#1a1a1f" },
   success: { fill: "#1f6b4a", text: "#ffffff" },
-  danger: { fill: "#d6452c", text: "#ffffff" },
+  // Deep enough for its secondary text too (white at 88%: 4.6:1); #d6452c left that at 3.3:1 and the text itself just under 4.5.
+  danger: { fill: "#bc3d27", text: "#ffffff" },
   info: { fill: "#2f5bd6", text: "#ffffff" },
   neutral: { fill: "#3b3b47", text: "#ffffff" },
 } as const;
@@ -5590,7 +6692,8 @@ function laneVars(t: LaneTone): React.CSSProperties {
     "--card": fill,
     "--card-foreground": text,
     "--foreground": text,
-    "--muted-foreground": mix(78),
+    // 88% of the lane's text: 4.6:1 or more on every lane's fill (78% was 4.2:1 on the blue one).
+    "--muted-foreground": mix(88),
     "--muted": mix(16),
     "--secondary": mix(16),
     "--secondary-foreground": text,
@@ -5649,7 +6752,7 @@ function BoardBlock({
           <div key={col.name} className={cn("flex min-h-0 min-w-[236px] flex-1 basis-[272px] flex-col gap-2 overflow-y-auto rounded-lg p-2", painted ? "bg-card/70" : "bg-muted/60")}>
             <div className="flex items-center justify-between px-1.5 pt-0.5">
               <p className="flex items-center gap-2 text-sm font-medium text-foreground">
-                {lane && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: LANE_TONES[lane].fill }} />}
+                {lane && <span aria-hidden="true" data-lane-dot="" className="size-2.5 shrink-0 rounded-full" style={{ background: LANE_TONES[lane].fill }} />}
                 {col.name}
                 <span className="font-mono text-[11px] text-muted-foreground">{col.cards.length + (added[col.name] ?? 0)}</span>
               </p>
@@ -5929,14 +7032,16 @@ function PartView({ part, fill }: { part: Part; fill?: Fill }) {
     case "stack": {
       const align = s("align");
       return (
-        <div className={cn("flex min-w-0 flex-col", fill && "flex-1", gap, align === "center" && "items-center text-center", align === "end" && "items-end text-right", align === "start" && "items-start")}>
+        // A card taller than what it holds (beside a taller one in its row) ends on its last part, its actions or its link,
+        // at the foot rather than an empty area under them.
+        <div className={cn("flex min-w-0 flex-col", fill && "flex-1", fill && endsInAction(part) && "[&>*:last-child:not(:first-child)]:mt-auto", gap, align === "center" && "items-center text-center", align === "end" && "items-end text-right", align === "start" && "items-start")}>
           <StackParts parts={part.children ?? []} fill={fill} />
         </div>
       );
     }
     case "row": {
       const align = s("align");
-      return <div className={cn("flex min-w-0 flex-wrap items-center [&>[data-full]]:w-auto [&>[data-full]]:flex-1", gap, align === "between" && "justify-between", align === "center" && "justify-center", align === "end" && "justify-end")}>{kids()}</div>;
+      return <div data-slot={part.title ? "block-header" : undefined} data-composed-title={part.title ? "" : undefined} className={cn("flex min-w-0 flex-wrap items-center [&>[data-full]]:w-auto [&>[data-full]]:flex-1 [&>[role=img]]:w-28 [&>[role=img]]:shrink-0", gap, align === "between" && "justify-between", align === "center" && "justify-center", align === "end" && "justify-end")}>{kids()}</div>;
     }
     case "grid":
       // Columns of equal height: a column that ends in a button keeps it on the bottom line with its neighbours'.
@@ -5948,10 +7053,21 @@ function PartView({ part, fill }: { part: Part; fill?: Fill }) {
       // A diagram beside a taller column sits in the middle of it, not at its top with a gap underneath.
       return <div className={cn("grid min-w-0 items-stretch gap-4 [&>figure]:self-center", cols)}>{kids(right ? [main, side].filter(Boolean) : [side, main].filter(Boolean))}</div>;
     }
+    case "section": {
+      // A whole section inside the card, without its own frame: the composed card is its frame.
+      const Block = BLOCKS_BY_NAME[String(part.block)];
+      return Block ? (
+        <div data-surface="bare" data-slot="embedded-section" className="min-w-0">
+          <Block {...(part.props as Record<string, unknown>)} variant={part.variant} />
+        </div>
+      ) : null;
+    }
     case "eyebrow":
       return <p className="font-mono text-eyebrow tracking-[0.14em] text-muted-foreground uppercase">{s("text")}</p>;
     case "heading": {
       const size = s("size");
+      // The card's title: the same h2 as a kit card's title row, so the theme's header style acts on both alike.
+      if (part.title) return <h2 className="min-w-0 font-heading text-[15px] font-semibold tracking-tight [overflow-wrap:anywhere] text-foreground">{s("text")}</h2>;
       return (
         <h3
           className={cn(
@@ -6009,19 +7125,19 @@ function PartView({ part, fill }: { part: Part; fill?: Fill }) {
       return <blockquote className="font-heading text-lg leading-snug font-semibold text-balance text-foreground">“{s("text")}”</blockquote>;
     case "figure": {
       const trend = s("trend");
+      // A figure is one line ("€36,000" never breaks at its comma): big ones shrink to their own column's width,
+      // measured on the figure's box (its own container), by how many characters they have.
+      // A default-size one (30px) fits any column as it is.
+      const big = s("size") === "xl" || s("size") === "lg";
+      const chars = Math.max(3, (s("value") ?? "").length + (s("unit") ? 1 : 0));
       return (
-        <div className="min-w-0">
+        <div className={cn("min-w-0", big && "w-full [container-type:inline-size]")}>
           <p
-            className={cn(
-              "leading-none font-semibold tracking-tight text-foreground tabular-nums",
-              part.mono ? "font-mono" : "font-heading",
-              // Big figures scale with their card (cqi), between a floor and their full size, so they never run out of it.
-              s("size") === "xl" ? "text-[clamp(2.25rem,17cqi,4.5rem)]" : s("size") === "lg" ? "text-[clamp(2rem,13cqi,3rem)]" : "text-3xl",
-              s("size") === "xl" && Boolean(part.mono) && "tracking-tighter",
-            )}
+            className={cn("leading-none font-semibold tracking-tight whitespace-nowrap text-foreground tabular-nums", part.mono ? "font-mono" : "font-heading", !big && "text-3xl", s("size") === "xl" && Boolean(part.mono) && "tracking-tighter")}
+            style={big ? { fontSize: `min(${s("size") === "xl" ? 4.5 : 3}rem, calc(100cqi / ${(chars * (part.mono ? 0.62 : 0.58)).toFixed(2)}))` } : undefined}
           >
             {s("value")}
-            {s("unit") && <span className="ml-0.5 text-base font-medium text-muted-foreground">{s("unit")}</span>}
+            {s("unit") && <span className="ml-0.5 text-base font-medium tracking-normal text-muted-foreground">{s("unit")}</span>}
           </p>
           {(s("label") || s("delta")) && (
             <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -6124,8 +7240,14 @@ function PartView({ part, fill }: { part: Part; fill?: Fill }) {
       );
     case "image":
       return (
-        <div role="img" aria-label={s("alt")} className={cn("w-full overflow-hidden rounded-lg", PART_RATIO[s("ratio") ?? "4:3"])}>
-          <BrandArt seed={s("alt") ?? "image"} className="size-full" />
+        // A stored picture is a small file: it is drawn up to twice its own size, never stretched across the card.
+        <div
+          role="img"
+          aria-label={s("alt")}
+          className={cn("w-full overflow-hidden rounded-lg", PART_RATIO[s("ratio") ?? "4:3"])}
+          style={s("src") && typeof part.width === "number" ? { maxWidth: Math.max(48, part.width * 2) } : undefined}
+        >
+          <BrandArt seed={s("alt") ?? "image"} src={s("src")} className="size-full" />
         </div>
       );
     case "avatar": {
@@ -6790,6 +7912,13 @@ function NodeGraph({ cols: gridCols, rows: gridRows, nodes: placed, edges, label
   );
 }
 
+/** A stack whose last part is what to do next (a button, a link, a row of them): that goes to the foot of a tall card. */
+function endsInAction(part: Part): boolean {
+  const last = part.children?.at(-1);
+  const action = (p?: Part) => p?.type === "button" || p?.type === "link";
+  return action(last) || (last?.type === "row" && (last.children ?? []).length > 0 && (last.children ?? []).every(action));
+}
+
 // --- screen states: how a data section looks before and around its data ------------
 
 /**
@@ -6805,11 +7934,6 @@ export type StateKind = "table" | "chart" | "stats" | "list" | "board" | "calend
 const SCREEN_STATE_IDS: readonly ScreenState[] = ["ready", "empty", "no-results", "loading", "error"];
 
 const ScreenStateContext = React.createContext<ScreenState | null>(null);
-
-/** Shows every SectionState inside in one state: Studio's state switch, or a test page. */
-function ScreenStates({ state, children }: { state: ScreenState; children: React.ReactNode }) {
-  return <ScreenStateContext.Provider value={state}>{children}</ScreenStateContext.Provider>;
-}
 
 // Without a provider or a state prop, ?state=loading (empty, no-results, error) in the address previews a state.
 const subscribeUrl = (on: () => void) => {
@@ -7056,7 +8180,10 @@ function fillPart(part: Part, vars?: Record<string, string>): Part {
 
 const PHONE = "(max-width: 639px)";
 
-/** Phones get bottom sheets instead of centered dialogs and side drawers. */
+/**
+ * Phones get bottom sheets instead of centered dialogs and side drawers, and so does a phone app (frames.tsx, layout
+ * "phone") at any width: the overlays sit outside its frame, so its column is looked for on the page.
+ */
 function usePhone() {
   return React.useSyncExternalStore(
     (on) => {
@@ -7064,7 +8191,7 @@ function usePhone() {
       m.addEventListener("change", on);
       return () => m.removeEventListener("change", on);
     },
-    () => window.matchMedia(PHONE).matches,
+    () => window.matchMedia(PHONE).matches || document.querySelector("[data-phone]") !== null,
     () => false,
   );
 }
@@ -7341,6 +8468,11 @@ function OverlayView({
   );
 }
 
+/** Every section's block by its name, for a section drawn inside a composed card. */
+const BLOCKS_BY_NAME: Record<string, React.ComponentType<Record<string, unknown>>> = {
+  LinkListCard, BoardBlock, StatRow, AreaChartCard, BarChartCard, DataTableCard, ActivityListCard, SettingsFormCard, ToggleListCard, AttentionListCard, AgendaCard, BreakdownCard, LeaderboardCard, KeyValueCard, HeatmapCard, FunnelCard, CalendarCard, ScheduleCard, TimelineBlock, FilterBarBlock,
+} as unknown as Record<string, React.ComponentType<Record<string, unknown>>>;
+
 export {
   SectionState,
   PageOverlays,
@@ -7351,6 +8483,7 @@ export {
   AreaChartCard,
   BarChartCard,
   DataTableCard,
+  ActivityListCard,
   SettingsFormCard,
   ToggleListCard,
   AttentionListCard,

@@ -44,8 +44,8 @@ const FEATURES = [
   },
   {
     icon: Layers,
-    title: "Thirteen screens",
-    desc: "Dashboard, cash flow, payments, calendar, deals, reports, settings and auth — built, routed and ready to rename into your product.",
+    title: "Fifteen screens",
+    desc: "Home, assistant, transactions, wallet, budget, goals, reports, settings and auth — built, routed and ready to rename into your product.",
   },
   {
     icon: Sparkles,
@@ -70,7 +70,7 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { value: "13", label: "screens" },
+  { value: "15", label: "screens" },
   { value: "1:1", label: "Figma ↔ code tokens" },
   { value: "4", label: "services connected" },
   { value: "0", label: "config to start" },
@@ -244,7 +244,7 @@ export default function LandingPage() {
           </span>
         </h1>
         <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
-          A production-ready Next.js starter with thirteen screens, a real
+          A production-ready Next.js starter with fifteen screens, a real
           token system, and AI rules your coding agent actually follows.
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">

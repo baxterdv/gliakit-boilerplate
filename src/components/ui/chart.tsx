@@ -15,6 +15,18 @@ function short(v: number, prefix = "", suffix = "") {
   return `${v < 0 ? "−" : ""}${prefix}${n}${suffix}`;
 }
 
+/**
+ * The axis top for a largest value: the next step of a scale whose half and quarters are round too (8 -> 4 -> 2,
+ * 120k -> 60k), so the labels beside the gridlines are the values the lines stand for. Rounding a label of an
+ * uneven top (7 -> "7, 4, 0") put a number beside a line that wasn't it.
+ */
+function niceTop(v: number) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const f = v / p;
+  return ([1, 1.2, 1.6, 2, 2.4, 3.2, 4, 6, 8].find((m) => f <= m + 1e-9) ?? 12) * p;
+}
+
 interface BarChartProps {
   /** One value per column, or one per series (`values`) for grouped, stacked and diverging bars. */
   data: { label: string; value?: number; values?: number[] }[];
@@ -44,10 +56,15 @@ function BarChart({ data, series, mode = "grouped", height = 176, prefix = "", s
   const n = Math.max(1, ...cols.map((c) => c.length));
   const multi = n > 1;
   const diverging = mode === "diverging";
-  // The axis range: stacks sum, groups take the largest, diverging sums each sign.
-  const tops = cols.map((c) => (mode === "stacked" ? c.reduce((a, v) => a + Math.abs(v), 0) : Math.max(0, ...c.filter((v) => diverging ? v >= 0 : true).map(Math.abs))));
-  const bottoms = cols.map((c) => (diverging ? c.filter((v) => v < 0).reduce((a, v) => a + v, 0) : 0));
-  const max = Math.max(1, ...tops);
+  // Grouped bars with a value below zero draw around a zero line too: drawn by its size alone, a loss stood as tall as a gain.
+  const signed = diverging || (mode === "grouped" && cols.some((c) => c.some((v) => v < 0)));
+  // The axis range: stacks sum, groups take the largest (above and below zero), diverging sums each sign (its bars stack).
+  const tops = cols.map((c) =>
+    mode === "stacked" ? c.reduce((a, v) => a + Math.abs(v), 0) : diverging ? c.filter((v) => v > 0).reduce((a, v) => a + v, 0) : Math.max(0, ...c),
+  );
+  const bottoms = cols.map((c) => (diverging ? c.filter((v) => v < 0).reduce((a, v) => a + v, 0) : mode === "grouped" ? Math.min(0, ...c) : 0));
+  // Around a zero line the range is the data's own; from zero up, a round top so the middle gridline is a round value.
+  const max = signed ? Math.max(1, ...tops) : niceTop(Math.max(1, ...tops));
   const min = Math.min(0, ...bottoms);
   const span = max - min || 1;
   const zero = (max / span) * 100;
@@ -56,10 +73,10 @@ function BarChart({ data, series, mode = "grouped", height = 176, prefix = "", s
   const down = (v: number) => (Math.abs(v) / (-min || 1)) * 100;
   const hi = multi ? -1 : (highlightIndex ?? cols.findIndex((c) => c[0] === Math.max(...cols.map((x) => x[0]))));
   const [active, setActive] = React.useState<number | null>(null);
-  const ticks = diverging ? [max, 0, min] : [max, max / 2, 0];
+  const ticks = signed && min < 0 ? [max, 0, min] : [max, max / 2, 0];
   const fmt = (v: number) => short(v, prefix, suffix);
   // The y-axis column fits its longest label ("€120k", "90/100"), at least 40px.
-  const axis = Math.max(40, Math.ceil(Math.max(...ticks.map((t) => fmt(Math.round(t)).length)) * 6.8) + 8);
+  const axis = Math.max(40, Math.ceil(Math.max(...ticks.map((t) => fmt(t).length)) * 6.8) + 8);
 
   return (
     <div data-slot="bar-chart" className={cn("flex flex-col gap-2", className)}>
@@ -90,9 +107,9 @@ function BarChart({ data, series, mode = "grouped", height = 176, prefix = "", s
           return (
             <React.Fragment key={i}>
               <span className="pointer-events-none absolute left-0 -translate-y-1/2 font-mono text-[11px] text-muted-foreground" style={{ top: `${top}%` }}>
-                {fmt(Math.round(t))}
+                {fmt(t)}
               </span>
-              <span aria-hidden="true" data-chart-grid="" className={cn("pointer-events-none absolute right-0 border-t", t === 0 && diverging ? "border-muted-foreground/40" : "border-dashed border-border")} style={{ top: `${top}%`, left: axis }} />
+              <span aria-hidden="true" data-chart-grid="" className={cn("pointer-events-none absolute right-0 border-t", t === 0 && min < 0 ? "border-muted-foreground/40" : "border-dashed border-border")} style={{ top: `${top}%`, left: axis }} />
             </React.Fragment>
           );
         })}
@@ -101,18 +118,34 @@ function BarChart({ data, series, mode = "grouped", height = 176, prefix = "", s
             <div key={i} className="relative min-w-0 flex-1" onPointerEnter={() => setActive(i)}>
               {/* the column's plot: positives stack up from the zero line, negatives down */}
               {mode === "grouped" ? (
-                <div className="absolute inset-x-0 flex items-end gap-px" style={{ top: 0, height: `${zero}%` }}>
-                  {c.map((v, k) => (
-                    <div
-                      key={k}
-                      // Bars outside the highlight: a hatched theme draws them hatched (globals.css).
-                      data-chart-rest={!multi && i !== hi ? "" : undefined}
-                      data-chart-bar=""
-                      className={cn("min-w-0 flex-1 rounded-t-md", !multi && (i === hi ? "bg-[image:var(--gradient-signal-135)]" : "bg-highlight/40"))}
-                      style={{ height: `${up(v)}%`, ...(multi && { background: seriesColor(k) }) }}
-                    />
-                  ))}
-                </div>
+                <>
+                  <div className="absolute inset-x-0 flex items-end gap-px" style={{ top: 0, height: `${zero}%` }}>
+                    {c.map((v, k) => (
+                      <div
+                        key={k}
+                        // Bars outside the highlight: a hatched theme draws them hatched (globals.css).
+                        data-chart-rest={!multi && i !== hi ? "" : undefined}
+                        data-chart-bar=""
+                        className={cn("min-w-0 flex-1 rounded-t-md", !multi && (i === hi ? "bg-[image:var(--gradient-signal-135)]" : "bg-highlight/40"))}
+                        // A value below zero keeps its place in the group and hangs under the line instead.
+                        style={{ height: `${v < 0 ? 0 : up(v)}%`, ...(multi && { background: seriesColor(k) }) }}
+                      />
+                    ))}
+                  </div>
+                  {min < 0 && (
+                    <div className="absolute inset-x-0 flex items-start gap-px" style={{ top: `${zero}%`, bottom: 0 }}>
+                      {c.map((v, k) => (
+                        <div
+                          key={k}
+                          data-chart-rest={!multi ? "" : undefined}
+                          data-chart-bar=""
+                          className={cn("min-w-0 flex-1 rounded-b-md", !multi && "bg-highlight/40")}
+                          style={{ height: `${v < 0 ? down(v) : 0}%`, ...(multi && { background: seriesColor(k) }) }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : (
                 <>
                   <div className="absolute inset-x-0 flex flex-col-reverse" style={{ top: 0, height: `${zero}%`, justifyContent: "flex-start" }}>

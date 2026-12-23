@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 
-import { TalvoFrame } from "@/components/app/talvo";
+import { MonthwellFrame } from "@/components/app/monthwell";
 import { Columns, OnTab, Bare } from "@/components/studio/frames";
 import {
   DataTableCard,
   KeyValueCard,
-  LinkListCard,
   PageHeaderBlock,
   SectionState,
   SettingsFormCard,
@@ -18,44 +17,37 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default function Page() {
   return (
-    <TalvoFrame current={6}>
+    <MonthwellFrame current={7}>
       <Bare>
         <PageHeaderBlock
           title="Settings"
-          tabs={["Workspace", "Sites", "Approvals", "Notifications"]}
-          description="Kettlewick Brewing Co. · 3 sites"
+          tabs={["You", "Alerts", "Shared with"]}
         />
       </Bare>
       <OnTab tab={0}>
         <SettingsFormCard
-          title="Workspace"
-          description="What every report and invoice shows"
+          title="You"
+          description="Used on requests you send"
           fields={[
             {
-              label: "Company name",
-              value: "Kettlewick Brewing Co.",
+              label: "Name",
+              value: "Maya Lindqvist",
               type: "text",
             },
             {
-              label: "Billing email",
-              value: "finance@kettlewick.beer",
+              label: "Email",
+              value: "maya@monthwell.example",
               type: "email",
             },
             {
-              label: "Base currency",
-              value: "USD · US dollar",
+              label: "Currency",
+              value: "US dollar",
               type: "text",
             },
             {
-              label: "Fiscal year starts",
-              value: "2026-01-01",
-              type: "date",
-            },
-            {
-              label: "Cash buffer",
-              value: "$60,000",
+              label: "Month starts on",
+              value: "The 1st",
               type: "text",
-              helper: "Forecasts warn when the balance is heading under it",
             },
           ]}
           submitLabel="Save changes"
@@ -63,136 +55,94 @@ export default function Page() {
         <Columns>
           <SectionState kind="list" title="Plan">
             <KeyValueCard
-              variant="grid"
               title="Plan"
-              action="Manage billing"
+              action="Change plan"
               items={[
                 {
                   label: "Plan",
-                  value: "Growth",
+                  value: "Monthwell Plus",
                 },
                 {
-                  label: "Seats",
-                  value: "6 of 10",
+                  label: "Price",
+                  value: "$4 a month",
                 },
                 {
-                  label: "Renews",
-                  value: "Jan 1, 2027",
-                },
-                {
-                  label: "Status",
-                  value: "Active",
-                  status: true,
+                  label: "Next bill",
+                  value: "Jan 4, 2027",
                 },
               ]}
             />
           </SectionState>
-          <LinkListCard
-            title="More"
-            items={[
-              {
-                title: "Members",
-                subtitle: "6 people · 2 invitations pending",
-                icon: "users",
-              },
-              {
-                title: "Integrations",
-                subtitle: "QuickBooks, Mercury, Gusto",
-                icon: "settings",
-              },
-              {
-                title: "Security",
-                subtitle: "SSO and two-factor sign-in",
-                icon: "lock",
-              },
-              {
-                title: "Export data",
-                subtitle: "Everything as CSV",
-                icon: "download",
-              },
-            ]}
-          />
+          <SectionState kind="list" title="Sign in">
+            <KeyValueCard
+              title="Sign in"
+              action="Review devices"
+              items={[
+                {
+                  label: "Password",
+                  value: "Changed in May",
+                },
+                {
+                  label: "Second step",
+                  value: "Phone",
+                },
+                {
+                  label: "Signed in on",
+                  value: "2 devices",
+                },
+              ]}
+            />
+          </SectionState>
         </Columns>
       </OnTab>
       <OnTab tab={1}>
-        <SectionState kind="table" title="Sites" action="Add site">
+        <ToggleListCard
+          title="Alerts"
+          description="When Monthwell writes to you"
+          items={[
+            {
+              label: "A bill is due",
+              description: "Two days before",
+              enabled: true,
+            },
+            {
+              label: "A category is almost used up",
+              description: "At 90% of its limit",
+              enabled: true,
+            },
+            {
+              label: "Money comes in",
+              description: "As soon as it lands",
+              enabled: true,
+            },
+            {
+              label: "The month in review",
+              description: "On the 1st",
+              enabled: false,
+            },
+          ]}
+        />
+      </OnTab>
+      <OnTab tab={2}>
+        <SectionState kind="table" title="Shared with" action="Invite">
           <DataTableCard
-            title="Sites"
-            description="Where the money moves"
-            columns={["Site", "Manager", "Bank account", "Cost centre", "Status"]}
+            title="Shared with"
+            columns={["Name", "Email", "Can see", "Status"]}
             rows={[
-              ["Taproom", "Sam Okafor", "Mercury ••4821", "TAP-01", "Active"],
-              ["Brewhouse", "Priya Natarajan", "Mercury ••4821", "BRW-01", "Active"],
-              ["Canning line", "Luis Herrera", "Mercury ••7730", "CAN-01", "Active"],
-              ["Barrel room (planned)", "—", "—", "BAR-01", "Draft"],
+              [
+                "Jonas Berg",
+                "jonas@monthwell.example",
+                "Joint account, budget",
+                "Active",
+              ],
+              ["Priya Raman", "priya@monthwell.example", "Lisbon trip", "Invited"],
             ]}
-            statusColumn={4}
-            rowActions={["Edit", "Archive"]}
-            actionLabel="Add site"
+            statusColumn={3}
+            rowActions={["Change access", "Remove"]}
+            actionLabel="Invite"
           />
         </SectionState>
       </OnTab>
-      <OnTab tab={2}>
-        <ToggleListCard
-          title="Approvals"
-          description="Who signs off before money goes out"
-          items={[
-            {
-              label: "Require approval above $5,000",
-              description: "One approver on any bill over the limit",
-              enabled: true,
-            },
-            {
-              label: "Two approvers above $25,000",
-              description: "A second sign-off for large runs",
-              enabled: true,
-            },
-            {
-              label: "Autopay utilities",
-              description: "PG&E and water go out without approval",
-              enabled: false,
-            },
-            {
-              label: "Block payments under the buffer",
-              description: "Hold non-payroll bills when the forecast dips under $60k",
-              enabled: true,
-            },
-          ]}
-        />
-      </OnTab>
-      <OnTab tab={3}>
-        <ToggleListCard
-          title="Notifications"
-          description="What Alex hears about, and where"
-          items={[
-            {
-              label: "Bills awaiting approval",
-              description: "Email each morning at 8:00",
-              enabled: true,
-            },
-            {
-              label: "Balance heading under the buffer",
-              description: "Push and email as soon as the forecast changes",
-              enabled: true,
-            },
-            {
-              label: "Payment run completed",
-              description: "Email after every run",
-              enabled: true,
-            },
-            {
-              label: "Weekly cash digest",
-              description: "Mondays at 7:00",
-              enabled: false,
-            },
-            {
-              label: "Deal stage changes",
-              description: "Push when a deal moves",
-              enabled: false,
-            },
-          ]}
-        />
-      </OnTab>
-    </TalvoFrame>
+    </MonthwellFrame>
   );
 }

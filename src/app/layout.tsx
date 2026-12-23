@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 import { features } from "@/lib/env";
 
-// Body and headings — Inter, the theme's choice (see the theme block at the end of globals.css)
-const inter = Inter({
-  variable: "--font-inter",
+// Body and headings — Plus Jakarta Sans, the theme's choice (see the theme block at the end of globals.css)
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-custom",
   subsets: ["latin"],
   display: "swap",
 });
@@ -21,11 +21,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Talvo — Cash across every site",
-    template: "%s · Talvo",
+    default: "Monthwell — Your money this month",
+    template: "%s · Monthwell",
   },
   description:
-    "Talvo keeps a brewery's cash in view: bills to approve, the next 90 days of balance, deals in the pipeline. Designed in GliaKit Studio on the GliaKit kit.",
+    "Monthwell keeps your money in view: what came in, what went out, what's left to spend and what you're saving for. Designed in GliaKit Studio on the GliaKit kit.",
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f4f8",
+  themeColor: "#f4f4f5",
 };
 
 export default function RootLayout({
@@ -53,15 +53,20 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      data-effects="drop inner"
       data-backdrop="plain"
-      data-density="compact"
+      data-canvas="custom"
+      data-heading-weight=""
       data-button="flat"
+      data-card="borderless"
       data-input="filled"
-      data-badge="dot"
-      data-table="zebra"
-      data-avatar="initials"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      data-table="minimal"
+      data-tabs="segmented"
+      data-labels="plain"
+      data-avatar="realistic"
+      data-chips="soft"
+      data-progress="thin"
+      data-menus="elevated"
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <ThemeProvider defaultTheme="light">{children}</ThemeProvider>
