@@ -17,27 +17,32 @@ NEVER hardcode hex values in components. Use semantic tokens via Tailwind:
 - Text: `text-foreground` (primary), `text-muted-foreground` (secondary)
 - Borders: `border-border` — hairlines do the structural work, not shadows
 - Brand: `text-primary`, `border-primary` and tints like `bg-primary/10`
-  (violet #7C5CFF via token); `text-primary-ink` for brand-coloured text
-  and icons that must read on cards. Solid violet fills that carry white text
-  (`text-primary-foreground`) use `bg-primary-strong` (#6F4BFF): it passes
-  WCAG AA (5.1:1), plain `bg-primary` does not (4.3:1)
+  (near-black #18181B in light, near-white #FAFAFA in dark, via token);
+  `text-primary-ink` for brand-coloured text and icons that must read on
+  cards. Solid brand fills use `bg-primary-strong` with
+  `text-primary-foreground` on it, never `text-white`: white can't be read
+  on the near-white brand in dark mode, and the pair passes WCAG AA in both
 - Status: `destructive` (error), `warning` + `warning-foreground`, `diff-add`
   (success) — e.g. `bg-warning/15 text-warning-foreground`. For inline
   notices always use the `Alert` component, never hand-rolled strips
-- Signal colors: `var(--signal-violet)`, `var(--signal-cyan)`
+- Accent: `bg-highlight` / `var(--highlight)` (coral) for charts, progress and small
+  marks, not for small text (under 4.5:1 on white)
 
-The signature violet→cyan gradient (`var(--gradient-signal)`,
-`var(--gradient-signal-135)`) is RESERVED for exactly three uses:
+The signature gradient (`var(--gradient-signal)`, `var(--gradient-signal-135)`)
+runs from near-black to coral, and from near-white to coral in dark mode.
+It is RESERVED for exactly three uses:
 1. one hero keyword, 2. primary CTA (gradient Button variant),
 3. signal-line dividers / single chart highlight. Never elsewhere.
 
 ## Typography
 
-- Headings: `font-heading` (Bricolage Grotesque) + `font-semibold` or `font-bold`, always `tracking-tight`
-- Body/UI: default sans (Geist) — never set a font family for body text
-- Labels/eyebrows/data: `font-mono` (JetBrains Mono); eyebrows are
-  `font-mono text-eyebrow uppercase tracking-[0.15em] text-muted-foreground`
-- Numbers in tables: `font-mono`
+- Headings: `font-heading` (Plus Jakarta Sans) + `font-semibold` or `font-bold`, always `tracking-tight`;
+  the theme sets h1–h4 and `font-heading` to medium weight
+- Body/UI: default sans (also Plus Jakarta Sans) — never set a font family for body text
+- Code, keyboard keys and chart labels: `font-mono` (JetBrains Mono)
+- Eyebrows: `font-mono text-eyebrow uppercase tracking-[0.15em] text-muted-foreground`;
+  the theme shows them in Plus Jakarta Sans, not in capitals
+- Numbers in tables: `tabular-nums`, in the default font
 
 ## Components — always reuse, never rebuild
 

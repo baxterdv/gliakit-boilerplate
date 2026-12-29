@@ -21,18 +21,22 @@ Resend. All services are optional-keyed: the app runs fully on demo data
 - **Colors**: semantic Tailwind tokens only — `bg-background`, `bg-card`,
   `bg-muted`, `text-foreground`, `text-muted-foreground`, `border-border`,
   `text-primary` (accents), `text-primary-ink` (brand-coloured text and
-  icons, kept at 4.5:1), `bg-primary-strong` for solid violet fills
-  under white text (AA contrast; plain `bg-primary` fails with white),
+  icons, kept at 4.5:1), `bg-primary-strong` for solid brand
+  fills with `text-primary-foreground` on them, never `text-white` (the brand
+  is near-black in light mode and near-white in dark),
   `text-destructive`, `warning`/`warning-foreground`,
   `diff-add` (success). NEVER hardcode hex in components. Inline notices
   use the `Alert` component.
-- **Signature gradient** `var(--gradient-signal)` is reserved for: one hero
-  keyword, the gradient Button variant, signal dividers / one chart
-  highlight. Nothing else.
-- **Type**: headings = `font-heading font-semibold tracking-tight`
-  (Bricolage Grotesque); body = default sans (Geist); eyebrows/labels/
-  numbers = `font-mono` (JetBrains Mono). Eyebrow recipe:
-  `font-mono text-eyebrow uppercase tracking-[0.15em] text-muted-foreground`.
+- **Signature gradient** `var(--gradient-signal)` (near-black to coral;
+  near-white to coral in dark mode) is reserved for: one hero keyword, the
+  gradient Button variant, signal dividers / one chart highlight. Nothing else.
+- **Type**: headings = `font-heading font-semibold tracking-tight` (Plus
+  Jakarta Sans; the theme sets h1–h4 and `font-heading` to medium weight);
+  body = default sans (also Plus Jakarta Sans); code, keyboard keys and chart
+  labels = `font-mono` (JetBrains Mono); numbers = `tabular-nums` in the
+  default font. Eyebrow recipe:
+  `font-mono text-eyebrow uppercase tracking-[0.15em] text-muted-foreground`
+  (the theme shows these in Plus Jakarta Sans, not in capitals).
 - **Structure**: hairline borders (`border-border`), not shadows.
   Buttons and form controls `rounded-md` (8px); badges and chips
   `rounded-full`. Cards and other surfaces (dialogs, lists, table

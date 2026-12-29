@@ -102,11 +102,11 @@ idea. The result lands on-system — same tokens, same components.
 
 Semantic tokens only (`bg-background`, `bg-card`, `text-foreground`,
 `text-muted-foreground`, `border-border`, `bg-primary`) — never hex.
-Headings are Bricolage Grotesque (`font-heading`), body is Geist, labels
-and numbers are JetBrains Mono. Hairline borders do structure; the
-violet→cyan signature gradient is reserved for the hero keyword, the
-gradient button, and signal dividers. Light is the default; semantic
-tokens make dark mode free.
+Headings (`font-heading`) and body text are Plus Jakarta Sans, headings at
+medium weight; code and chart labels are JetBrains Mono. Hairline borders do
+structure; the signature gradient (near-black to coral, or near-white to coral
+in dark mode) is reserved for the hero keyword, the gradient button, and signal
+dividers. Light is the default; semantic tokens make dark mode free.
 
 ## Just the components (shadcn registry)
 
