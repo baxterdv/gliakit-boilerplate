@@ -32,7 +32,7 @@ The deployed copy runs on demo data, with no keys to set.
 - **15 screens**, routed, running on demo data until you add keys
 - **About 50 components**, each documented with live previews, also installable on their own from the shadcn registry
 - **Auth, payments, database and email** (Clerk, Stripe, Prisma, Resend), switched on by adding their keys
-- **A Figma design system** with the same tokens and components, in light and dark
+- **A Figma design system** with the same color names, the components and the 15 screens, in light and dark
 - **Rules for coding agents**: `CLAUDE.md`, `AGENTS.md`, `.cursor/rules` and a prompt library
 
 ## Quickstart (zero config)
@@ -132,9 +132,11 @@ project's own style uses. To rebuild the registry after changing a component:
 
 ## Figma
 
-The companion Figma file mirrors this system 1:1 — same variables, same
-components, the same screens in light and dark. Design there, build
-here, and nothing drifts.
+The free Figma file has the kit's colors as variables with the same names, in
+light and dark, plus the components and the 15 screens. A few components have
+another name there: Dialog is Modal, and Spinner is Loader. The 12 AI chat
+components are in Figma only. The file and the code don't update each other, so
+when you change a color in one, change it in the other too.
 
 ## Want your own app designed on it?
 
